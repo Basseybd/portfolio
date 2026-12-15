@@ -30,10 +30,10 @@ const CAM = new THREE.Vector3(0, 20, 6);
 // Deterministic starting poses, all inside the frame. The first photo in the
 // list drops last, so the strongest frame lands on top of the pile.
 const START = [
-  { x: -0.3, y: 2.6, z: 0.5, rx: 0.2, ry: 0.25, rz: -0.15 },
-  { x: 0.7, y: 2.0, z: 0.3, rx: -0.3, ry: -0.45, rz: 0.3 },
+  { x: -0.2, y: 2.6, z: 0.4, rx: 0.2, ry: 0.25, rz: -0.15 },
+  { x: 0.85, y: 2.0, z: 0.1, rx: -0.3, ry: -0.45, rz: 0.3 },
   { x: -0.8, y: 1.4, z: 0.6, rx: 0.25, ry: 0.7, rz: -0.25 },
-  { x: 0.5, y: 0.8, z: 0.4, rx: -0.35, ry: -0.2, rz: 0.15 },
+  { x: 0.3, y: 0.8, z: -0.75, rx: -0.35, ry: -0.5, rz: 0.15 },
 ];
 
 function printTexture(img: HTMLImageElement, w: number, h: number) {
@@ -133,6 +133,18 @@ function Table() {
 
 type Grab = { body: RapierRigidBody; target: THREE.Vector3 } | null;
 
+// Ask for a frame after the canvas sat idle. With on-demand frames the clock
+// would report the whole idle time as one step and the physics would jump, so
+// the clock is reset first.
+function useWake() {
+  const clock = useThree((s) => s.clock);
+  const invalidate = useThree((s) => s.invalidate);
+  return () => {
+    clock.getDelta();
+    invalidate();
+  };
+}
+
 function Print({
   print,
   index,
@@ -147,7 +159,7 @@ function Print({
   bodies: MutableRefObject<(RapierRigidBody | null)[]>;
 }) {
   const body = useRef<RapierRigidBody>(null);
-  const invalidate = useThree((s) => s.invalidate);
+  const wake = useWake();
   const h = (PRINT_W * print.height) / print.width;
   const p = START[index % START.length];
   const down = useRef<{ x: number; y: number; t: number } | null>(null);
@@ -171,7 +183,7 @@ function Print({
       const pos = body.current.translation();
       grab.current = { body: body.current, target: new THREE.Vector3(pos.x, 1.1, pos.z) };
       document.body.style.cursor = "grabbing";
-      invalidate();
+      wake();
     } else {
       down.current = { x: e.clientX, y: e.clientY, t: performance.now() };
     }
@@ -188,9 +200,10 @@ function Print({
     const b = body.current;
     const r = () => Math.random() - 0.5;
     b.wakeUp();
+    // Mostly a twirl, so it usually lands face up.
     b.setLinvel({ x: r() * 2, y: 6, z: r() * 2 }, true);
-    b.setAngvel({ x: r() * 10, y: r() * 6, z: r() * 10 }, true);
-    invalidate();
+    b.setAngvel({ x: r() * 3, y: r() * 12, z: r() * 3 }, true);
+    wake();
   };
 
   return (
@@ -276,9 +289,12 @@ function Waker({
   bodies: MutableRefObject<(RapierRigidBody | null)[]>;
 }) {
   const invalidate = useThree((s) => s.invalidate);
+  const clock = useThree((s) => s.clock);
   useEffect(() => {
-    if (stepping) invalidate();
-  }, [stepping, invalidate]);
+    if (!stepping) return;
+    clock.getDelta();
+    invalidate();
+  }, [stepping, invalidate, clock]);
   useFrame(() => {
     if (!stepping) return;
     if (grab.current || bodies.current.some((b) => b && !b.isSleeping())) invalidate();
@@ -327,10 +343,10 @@ export default function PrintsScene({ prints, running, stepping, fine, onReady, 
       aria-hidden
     >
       <Rig />
-      <ambientLight intensity={1.15} />
+      <ambientLight intensity={1.3} />
       <directionalLight
         position={[-4, 10, -3]}
-        intensity={1.5}
+        intensity={1.65}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-12}
