@@ -5,7 +5,8 @@
 const csp = [
   "default-src 'self'",
   // Next's inline bootstrap and the first-visit intro script run inline.
-  "script-src 'self' 'unsafe-inline'",
+  // wasm-unsafe-eval lets the physics engine on /work compile its WebAssembly.
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
