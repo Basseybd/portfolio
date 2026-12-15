@@ -58,7 +58,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Opening the bank or a link",
     body: [
-      "When you open the Scuff bank, or someone opens a link you shared, the app or the page asks our server for it. That request reaches the server like any request to a website.",
+      "When you open the Scuff bank, or someone opens a link you shared, the app or the page asks our server for it. That request reaches the server like any request to a website. Our hosting providers keep ordinary request logs, which include network addresses, for a limited time. We do not connect them to what was sent.",
     ],
   },
   {
@@ -71,7 +71,7 @@ const sections: { title: string; body: string[] }[] = [
     title: "Deleting your data",
     body: [
       "Settings, Delete account removes your account, your backup and the links you made while signed in from our servers right away. The log on your phone stays until you remove it.",
-      "Settings, Shared links stops any link you made. Do that before you delete all data or the app: the key that stops a link is kept on your phone. If it is gone, email us the link and we will take it down. Settings, Delete all data erases everything Scuff stored on the phone. Deleting the app does the same.",
+      "Settings, Shared links stops any link you made. Do that before you delete all data or the app: the key that stops a link is kept on your phone and is not in your backup. If it is gone, email us the link and we will take it down. Settings, Delete all data erases everything Scuff stored on the phone. Deleting the app does the same.",
     ],
   },
   {
