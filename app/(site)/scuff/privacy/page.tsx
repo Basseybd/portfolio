@@ -11,7 +11,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "The short version",
     body: [
-      "Scuff is a training log. Your workouts live on your phone. Nothing leaves it unless you sign in to back up, and even then only you can read your backup. There are no ads, no tracking, no analytics and no crash reporting.",
+      "Scuff is a training log. Your workouts live on your phone. Nothing leaves it unless you sign in to back up, share a link, or send something to the Scuff bank. Each of those is your choice, and you can use Scuff as a guest and do none of them. There are no ads, no tracking, no analytics and no crash reporting.",
     ],
   },
   {
@@ -23,11 +23,42 @@ const sections: { title: string; body: string[] }[] = [
     ],
   },
   {
-    title: "What leaves your phone, and only if you sign in",
+    title: "If you sign in",
     body: [
-      "Signing in is optional. You can use Scuff as a guest and nothing is sent anywhere.",
-      "If you sign in with Apple or Google, we receive your name and email address from them so we can show who is signed in.",
+      "Signing in is optional. If you sign in with Apple or Google, we receive your name and email address from them so we can show who is signed in.",
       "While signed in, Scuff backs up your training log (not your Health data) so you can restore it on another phone. The backup is stored with Supabase, our database provider, in a row only your account can read.",
+    ],
+  },
+  {
+    title: "If you share a link",
+    body: [
+      "You can share a workout or routine as a link. What leaves your phone is what the link shows: the exercises, including their muscle, equipment and any cue written on the exercise, plus sets, reps, rest, and the name you choose to show. It does not include your weights, notes, dates or history.",
+      "Anyone who has the link can see it. A link lasts a year. You can stop it at any time in Settings, Shared links, and it stops working right away. A link is tied to your account only if you were signed in when you made it, and it is deleted when you delete your account.",
+    ],
+  },
+  {
+    title: "If you send something to the Scuff bank",
+    body: [
+      "You can send an exercise or workout to the Scuff bank. It is reviewed first, and only what is approved becomes public, for anyone using Scuff to see.",
+      "A submission is not tied to you, whether or not you were signed in. We do not keep your account, your phone or your network address with it, so we cannot look up which ones were yours. If you want one taken down, email us with what it was and we will take it down.",
+    ],
+  },
+  {
+    title: "If you report something",
+    body: [
+      "You can report an item in the bank or a shared link. We receive the reason you pick and the note you write, if any. A report is not tied to you.",
+    ],
+  },
+  {
+    title: "Limits on abuse",
+    body: [
+      "To stop a flood of submissions, reports or links, we count them per day. The count is kept as a scrambled form of the network address the request came from, or of the account when you share a link while signed in. It is held in a separate table, it is not attached to anything you sent, and it is cleared when the first request of the next day comes in.",
+    ],
+  },
+  {
+    title: "Opening the bank or a link",
+    body: [
+      "When you open the Scuff bank, or someone opens a link you shared, the app or the page asks our server for it. That request reaches the server like any request to a website.",
     ],
   },
   {
@@ -39,8 +70,8 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Deleting your data",
     body: [
-      "Settings, Delete account removes your account and your backup from our servers right away. The log on your phone stays until you remove it.",
-      "Settings, Delete all data erases everything Scuff stored on the phone. Deleting the app does the same.",
+      "Settings, Delete account removes your account, your backup and the links you made while signed in from our servers right away. The log on your phone stays until you remove it.",
+      "Settings, Shared links stops any link you made. Do that before you delete all data or the app: the key that stops a link is kept on your phone. If it is gone, email us the link and we will take it down. Settings, Delete all data erases everything Scuff stored on the phone. Deleting the app does the same.",
     ],
   },
   {
@@ -62,7 +93,7 @@ export default function ScuffPrivacyPage() {
         >
           Privacy policy
         </h1>
-        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 14, 2026</p>
+        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 15, 2026</p>
         {sections.map((s) => (
           <div key={s.title} className="mt-12">
             <h2 className="font-display text-[1.45rem] font-medium leading-snug">{s.title}</h2>
