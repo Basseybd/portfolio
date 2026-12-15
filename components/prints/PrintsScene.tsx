@@ -1,18 +1,8 @@
 "use client";
 
-import {
-  Canvas,
-  useFrame,
-  useThree,
-  type ThreeEvent,
-} from "@react-three/fiber";
-import {
-  CuboidCollider,
-  Physics,
-  RigidBody,
-  type RapierRigidBody,
-} from "@react-three/rapier";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { CuboidCollider, Physics, RigidBody, type RapierRigidBody } from "@react-three/rapier";
+import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 
 // Four prints dropped on the graphite table in "Off the clock". They fall into
@@ -29,6 +19,7 @@ type Props = {
   stepping: boolean;
   fine: boolean;
   onReady: () => void;
+  onFail: () => void;
 };
 
 const PAPER = "#EFF0EE";
@@ -36,12 +27,13 @@ const PRINT_W = 1.6;
 const PRINT_T = 0.02;
 const CAM = new THREE.Vector3(0, 20, 6);
 
-// Deterministic starting poses so every visit gets the same fall.
+// Deterministic starting poses, all inside the frame. The first photo in the
+// list drops last, so the strongest frame lands on top of the pile.
 const START = [
-  { x: -0.9, y: 2.6, z: -0.3, rx: 0.5, ry: 0.35, rz: -0.25 },
-  { x: 0.8, y: 3.6, z: 0.2, rx: -0.3, ry: -0.5, rz: 0.4 },
-  { x: -0.2, y: 4.6, z: 0.6, rx: 0.2, ry: 0.9, rz: -0.35 },
-  { x: 0.4, y: 5.6, z: -0.5, rx: -0.45, ry: -0.2, rz: 0.15 },
+  { x: -0.3, y: 2.6, z: 0.5, rx: 0.2, ry: 0.25, rz: -0.15 },
+  { x: 0.7, y: 2.0, z: 0.3, rx: -0.3, ry: -0.45, rz: 0.3 },
+  { x: -0.8, y: 1.4, z: 0.6, rx: 0.25, ry: 0.7, rz: -0.25 },
+  { x: 0.5, y: 0.8, z: 0.4, rx: -0.35, ry: -0.2, rz: 0.15 },
 ];
 
 function printTexture(img: HTMLImageElement, w: number, h: number) {
@@ -61,24 +53,14 @@ function printTexture(img: HTMLImageElement, w: number, h: number) {
   const s = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
   const sw = iw / s;
   const sh = ih / s;
-  g.drawImage(
-    img,
-    (img.naturalWidth - sw) / 2,
-    (img.naturalHeight - sh) / 2,
-    sw,
-    sh,
-    pad,
-    pad,
-    iw,
-    ih,
-  );
+  g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, pad, pad, iw, ih);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
 
-function useImages(srcs: string[]) {
+function useImages(srcs: string[], onFail: () => void) {
   const [imgs, setImgs] = useState<HTMLImageElement[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -95,19 +77,20 @@ function useImages(srcs: string[]) {
       ),
     )
       .then((list) => live && setImgs(list))
-      .catch(() => {});
+      .catch(() => live && onFail());
     return () => {
       live = false;
     };
-  }, [srcs]);
+  }, [srcs, onFail]);
   return imgs;
 }
 
-// The visible table, in world units, for the current canvas size.
+// The visible table, in world units, for the current canvas size. Phones get
+// a smaller table so each print reads bigger.
 function useTable() {
   const size = useThree((s) => s.size);
   return useMemo(() => {
-    const halfW = 3.1;
+    const halfW = size.width < 640 ? 2.45 : 3.1;
     const zoom = size.width / (halfW * 2);
     const elevation = Math.atan2(CAM.y, CAM.z);
     const halfD = size.height / (2 * zoom) / Math.sin(elevation);
@@ -137,31 +120,12 @@ function Table() {
         <shadowMaterial opacity={0.42} />
       </mesh>
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider
-          args={[halfW * 2, 0.5, halfD * 2]}
-          position={[0, -0.5, 0]}
-          friction={0.9}
-        />
-        <CuboidCollider
-          args={[0.5, wall, halfD * 2]}
-          position={[-halfW - 0.5, wall, 0]}
-        />
-        <CuboidCollider
-          args={[0.5, wall, halfD * 2]}
-          position={[halfW + 0.5, wall, 0]}
-        />
-        <CuboidCollider
-          args={[halfW * 2, wall, 0.5]}
-          position={[0, wall, -halfD - 0.5]}
-        />
-        <CuboidCollider
-          args={[halfW * 2, wall, 0.5]}
-          position={[0, wall, halfD + 0.5]}
-        />
-        <CuboidCollider
-          args={[halfW * 2, 0.5, halfD * 2]}
-          position={[0, wall * 1.5, 0]}
-        />
+        <CuboidCollider args={[halfW * 2, 0.5, halfD * 2]} position={[0, -0.5, 0]} friction={0.9} />
+        <CuboidCollider args={[0.5, wall, halfD * 2]} position={[-halfW - 0.5, wall, 0]} />
+        <CuboidCollider args={[0.5, wall, halfD * 2]} position={[halfW + 0.5, wall, 0]} />
+        <CuboidCollider args={[halfW * 2, wall, 0.5]} position={[0, wall, -halfD - 0.5]} />
+        <CuboidCollider args={[halfW * 2, wall, 0.5]} position={[0, wall, halfD + 0.5]} />
+        <CuboidCollider args={[halfW * 2, 0.5, halfD * 2]} position={[0, wall * 1.5, 0]} />
       </RigidBody>
     </>
   );
@@ -174,41 +138,40 @@ function Print({
   index,
   fine,
   grab,
+  bodies,
 }: {
   print: ScenePrint & { texture: THREE.Texture };
   index: number;
   fine: boolean;
-  grab: React.MutableRefObject<Grab>;
+  grab: MutableRefObject<Grab>;
+  bodies: MutableRefObject<(RapierRigidBody | null)[]>;
 }) {
   const body = useRef<RapierRigidBody>(null);
+  const invalidate = useThree((s) => s.invalidate);
   const h = (PRINT_W * print.height) / print.width;
   const p = START[index % START.length];
   const down = useRef<{ x: number; y: number; t: number } | null>(null);
 
+  useEffect(() => {
+    bodies.current[index] = body.current;
+  });
+
   const materials = useMemo(() => {
-    const paper = new THREE.MeshStandardMaterial({
-      color: PAPER,
-      roughness: 0.9,
-    });
-    const face = new THREE.MeshStandardMaterial({
-      map: print.texture,
-      roughness: 0.55,
-    });
+    const paper = new THREE.MeshStandardMaterial({ color: PAPER, roughness: 0.9 });
+    const face = new THREE.MeshStandardMaterial({ map: print.texture, roughness: 0.6 });
     // Box faces: +x, -x, +y (top), -y, +z, -z.
     return [paper, paper, face, paper, paper, paper];
   }, [print.texture]);
+  useEffect(() => () => materials.forEach((m) => m.dispose()), [materials]);
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     if (!body.current) return;
     if (fine) {
-      (e.target as Element | null)?.setPointerCapture?.(e.pointerId);
       const pos = body.current.translation();
-      grab.current = {
-        body: body.current,
-        target: new THREE.Vector3(pos.x, 1.1, pos.z),
-      };
+      grab.current = { body: body.current, target: new THREE.Vector3(pos.x, 1.1, pos.z) };
       document.body.style.cursor = "grabbing";
+      invalidate();
     } else {
       down.current = { x: e.clientX, y: e.clientY, t: performance.now() };
     }
@@ -227,6 +190,7 @@ function Print({
     b.wakeUp();
     b.setLinvel({ x: r() * 2, y: 6, z: r() * 2 }, true);
     b.setAngvel({ x: r() * 10, y: r() * 6, z: r() * 10 }, true);
+    invalidate();
   };
 
   return (
@@ -239,24 +203,15 @@ function Print({
       angularDamping={0.9}
       ccd
     >
-      <CuboidCollider
-        args={[PRINT_W / 2, PRINT_T / 2, h / 2]}
-        density={40}
-        friction={0.7}
-        restitution={0.05}
-      />
+      <CuboidCollider args={[PRINT_W / 2, PRINT_T / 2, h / 2]} density={40} friction={0.7} restitution={0.05} />
       <mesh
         castShadow
         receiveShadow
         material={materials}
         onPointerDown={onDown}
         onPointerUp={onUp}
-        onPointerOver={() =>
-          fine && !grab.current && (document.body.style.cursor = "grab")
-        }
-        onPointerOut={() =>
-          fine && !grab.current && (document.body.style.cursor = "")
-        }
+        onPointerOver={() => fine && !grab.current && (document.body.style.cursor = "grab")}
+        onPointerOut={() => fine && !grab.current && (document.body.style.cursor = "")}
       >
         <boxGeometry args={[PRINT_W, PRINT_T, h]} />
       </mesh>
@@ -266,12 +221,9 @@ function Print({
 
 // Mouse dragging: the grabbed print chases the pointer on a plane above the
 // table, so letting go mid-move throws it.
-function Dragger({ grab }: { grab: React.MutableRefObject<Grab> }) {
-  const { camera, gl, size } = useThree();
-  const plane = useMemo(
-    () => new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.1),
-    [],
-  );
+function Dragger({ grab }: { grab: MutableRefObject<Grab> }) {
+  const { camera, gl, invalidate } = useThree();
+  const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.1), []);
   const ray = useMemo(() => new THREE.Raycaster(), []);
   const ndc = useMemo(() => new THREE.Vector2(), []);
 
@@ -280,12 +232,10 @@ function Dragger({ grab }: { grab: React.MutableRefObject<Grab> }) {
     const move = (e: PointerEvent) => {
       if (!grab.current) return;
       const r = el.getBoundingClientRect();
-      ndc.set(
-        ((e.clientX - r.left) / r.width) * 2 - 1,
-        -((e.clientY - r.top) / r.height) * 2 + 1,
-      );
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
       ray.ray.intersectPlane(plane, grab.current.target);
+      invalidate();
     };
     const up = () => {
       grab.current = null;
@@ -300,23 +250,38 @@ function Dragger({ grab }: { grab: React.MutableRefObject<Grab> }) {
       window.removeEventListener("pointercancel", up);
       document.body.style.cursor = "";
     };
-  }, [camera, gl, grab, ndc, plane, ray, size]);
+  }, [camera, gl, grab, invalidate, ndc, plane, ray]);
 
   useFrame(() => {
     const g = grab.current;
     if (!g) return;
     const p = g.body.translation();
     g.body.wakeUp();
-    g.body.setLinvel(
-      {
-        x: (g.target.x - p.x) * 14,
-        y: (g.target.y - p.y) * 14,
-        z: (g.target.z - p.z) * 14,
-      },
-      true,
-    );
+    g.body.setLinvel({ x: (g.target.x - p.x) * 14, y: (g.target.y - p.y) * 14, z: (g.target.z - p.z) * 14 }, true);
     const w = g.body.angvel();
     g.body.setAngvel({ x: w.x * 0.8, y: w.y * 0.9, z: w.z * 0.8 }, true);
+  });
+  return null;
+}
+
+// Frames are drawn on demand. While any print is awake or held, ask for the
+// next frame; once the pile sleeps, the canvas goes quiet.
+function Waker({
+  stepping,
+  grab,
+  bodies,
+}: {
+  stepping: boolean;
+  grab: MutableRefObject<Grab>;
+  bodies: MutableRefObject<(RapierRigidBody | null)[]>;
+}) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    if (stepping) invalidate();
+  }, [stepping, invalidate]);
+  useFrame(() => {
+    if (!stepping) return;
+    if (grab.current || bodies.current.some((b) => b && !b.isSleeping())) invalidate();
   });
   return null;
 }
@@ -331,49 +296,41 @@ function FirstFrame({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-export default function PrintsScene({
-  prints,
-  running,
-  stepping,
-  fine,
-  onReady,
-}: Props) {
+export default function PrintsScene({ prints, running, stepping, fine, onReady, onFail }: Props) {
   const srcs = useMemo(() => prints.map((p) => p.src), [prints]);
-  const imgs = useImages(srcs);
+  const imgs = useImages(srcs, onFail);
   const grab = useRef<Grab>(null);
+  const bodies = useRef<(RapierRigidBody | null)[]>([]);
   const textured = useMemo(
-    () =>
-      imgs
-        ? prints.map((p, i) => ({
-            ...p,
-            texture: printTexture(imgs[i], p.width, p.height),
-          }))
-        : null,
+    () => (imgs ? prints.map((p, i) => ({ ...p, texture: printTexture(imgs[i], p.width, p.height) })) : null),
     [imgs, prints],
   );
-  useEffect(
-    () => () => textured?.forEach((p) => p.texture.dispose()),
-    [textured],
-  );
+  useEffect(() => () => textured?.forEach((p) => p.texture.dispose()), [textured]);
 
   if (!textured) return null;
 
   return (
     <Canvas
       orthographic
-      shadows
+      flat
+      shadows={{ type: THREE.PCFShadowMap }}
       dpr={[1, 1.75]}
-      frameloop={running ? "always" : "never"}
+      frameloop={running ? "demand" : "never"}
       gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
       camera={{ position: CAM.toArray(), near: 0.1, far: 100, zoom: 60 }}
       style={{ touchAction: "pan-y" }}
+      onCreated={({ gl }) => {
+        // iOS drops WebGL contexts when the app goes to the background; show
+        // the still prints again instead of an empty table.
+        gl.domElement.addEventListener("webglcontextlost", onFail, { once: true });
+      }}
       aria-hidden
     >
       <Rig />
-      <ambientLight intensity={1.6} />
+      <ambientLight intensity={1.15} />
       <directionalLight
         position={[-4, 10, -3]}
-        intensity={2.2}
+        intensity={1.5}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-12}
@@ -383,15 +340,15 @@ export default function PrintsScene({
         shadow-camera-near={1}
         shadow-camera-far={40}
         shadow-bias={-0.0004}
-        shadow-radius={6}
       />
       <Suspense fallback={null}>
-        <Physics gravity={[0, -9.81, 0]} paused={!stepping}>
+        <Physics gravity={[0, -9.81, 0]} paused={!stepping} updateLoop="follow">
           <Table />
           {textured.map((p, i) => (
-            <Print key={p.src} print={p} index={i} fine={fine} grab={grab} />
+            <Print key={p.src} print={p} index={i} fine={fine} grab={grab} bodies={bodies} />
           ))}
           <FirstFrame onReady={onReady} />
+          <Waker stepping={stepping} grab={grab} bodies={bodies} />
         </Physics>
       </Suspense>
       {fine && <Dragger grab={grab} />}

@@ -1,27 +1,47 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ScenePrint } from "./PrintsScene";
 
 // Loads the physics prints only when the band is near the screen, the browser
-// has WebGL 2 and the visitor allows motion. Until the first frame draws, and
-// for everyone else, the still grid of prints (children) stays as it is.
+// has WebGL 2, the visitor allows motion and isn't saving data. Until the
+// first frame draws, and for everyone else, the still grid of prints
+// (children) stays as it is. Any failure falls back to the grid.
 
-const PrintsScene = dynamic(() => import("./PrintsScene"), { ssr: false });
+const PrintsScene = dynamic(
+  () =>
+    import("./PrintsScene").catch(() => {
+      // A chunk that fails to load (flaky network) renders nothing and reports.
+      return { default: ({ onFail }: { onFail: () => void }) => <Fail onFail={onFail} /> };
+    }),
+  { ssr: false },
+);
+
+function Fail({ onFail }: { onFail: () => void }) {
+  useEffect(onFail, [onFail]);
+  return null;
+}
+
+class Boundary extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 function canRun() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-    return false;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (conn?.saveData || /2g/.test(conn?.effectiveType ?? "")) return false;
   try {
-    const c = document.createElement("canvas");
-    return !!c.getContext("webgl2");
+    return !!document.createElement("canvas").getContext("webgl2");
   } catch {
     return false;
   }
@@ -29,17 +49,22 @@ function canRun() {
 
 export default function PrintsTable({
   prints,
+  hint,
   children,
 }: {
   prints: ScenePrint[];
+  hint: { fine: string; touch: string };
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [load, setLoad] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [visible, setVisible] = useState(false);
   const [tabShown, setTabShown] = useState(true);
   const [ready, setReady] = useState(false);
+  const [started, setStarted] = useState(false);
   const [fine, setFine] = useState(true);
+  const [gridFocused, setGridFocused] = useState(false);
 
   useEffect(() => {
     setFine(window.matchMedia("(pointer: fine)").matches);
@@ -54,10 +79,7 @@ export default function PrintsTable({
       },
       { rootMargin: "600px 0px" },
     );
-    const seen = new IntersectionObserver(
-      ([e]) => setVisible(e.isIntersecting),
-      { threshold: 0.15 },
-    );
+    const seen = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.15 });
     near.observe(el);
     seen.observe(el);
     const onVis = () => setTabShown(document.visibilityState === "visible");
@@ -70,42 +92,54 @@ export default function PrintsTable({
   }, []);
 
   const onReady = useCallback(() => setReady(true), []);
-  // Hold the drop until the band is actually on screen, so the fall is seen.
+  const onFail = useCallback(() => {
+    setFailed(true);
+    setReady(false);
+  }, []);
   const active = visible && tabShown;
-  const [started, setStarted] = useState(false);
+  // Hold the drop until the band is actually on screen, so the fall is seen.
   useEffect(() => {
     if (active && ready) setStarted(true);
   }, [active, ready]);
 
+  // The grid swaps out the moment the drop starts, so the two never show at
+  // once. A keyboard user on the grid link keeps it until they move on.
+  const showScene = started && !failed;
+  const hideGrid = showScene && !gridFocused;
+
   return (
     <div className="lg:col-span-6 lg:col-start-7">
-      <div ref={box} className="relative aspect-[5/4] w-full">
+      <div ref={box} className="relative aspect-[3/2] w-full sm:aspect-[5/4]">
         <div
-          className={`absolute inset-0 flex items-center transition-opacity duration-700 ${ready ? "pointer-events-none opacity-0" : "opacity-100"}`}
-          aria-hidden={ready || undefined}
-          inert={ready || undefined}
+          onFocus={() => setGridFocused(true)}
+          onBlur={() => setGridFocused(false)}
+          className={`absolute inset-0 flex items-center ${hideGrid ? "pointer-events-none opacity-0" : "opacity-100"}`}
+          aria-hidden={hideGrid || undefined}
+          inert={hideGrid || undefined}
         >
           {children}
         </div>
-        {load && (
-          <div
-            className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
-          >
-            <PrintsScene
-              prints={prints}
-              running={active}
-              stepping={started && active}
-              fine={fine}
-              onReady={onReady}
-            />
+        {load && !failed && (
+          <div className={`absolute inset-0 ${showScene ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+            <Boundary onFail={onFail}>
+              <PrintsScene
+                prints={prints}
+                running={active}
+                stepping={started && active}
+                fine={fine}
+                onReady={onReady}
+                onFail={onFail}
+              />
+            </Boundary>
           </div>
         )}
       </div>
-      {ready && (
-        <p className="label mt-3 text-right text-silver" aria-hidden>
-          {fine ? "Grab a print and toss it" : "Tap a print to flick it"}
-        </p>
-      )}
+      <p
+        className={`mt-3 text-right text-[0.85rem] text-silver transition-opacity duration-500 ${showScene ? "opacity-100" : "opacity-0"}`}
+        aria-hidden
+      >
+        {fine ? hint.fine : hint.touch}
+      </p>
     </div>
   );
 }
