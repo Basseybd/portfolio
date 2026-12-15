@@ -5,8 +5,9 @@ import { CuboidCollider, Physics, RigidBody, type RapierRigidBody } from "@react
 import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 
-// Four prints dropped on the graphite table in "Off the clock". They fall into
-// a loose pile when the band scrolls in. Mouse: grab one and throw it. Touch:
+// Photo prints dropped on a table. On /work ("Off the clock") four of them
+// fall into a loose pile; on /photos (spread) every print rains down across a
+// wide table. Mouse: grab one and throw it, double-click to open it. Touch:
 // tap one to flick it; vertical swipes still scroll the page.
 
 export type ScenePrint = { src: string; width: number; height: number };
@@ -18,6 +19,10 @@ type Props = {
   /** Step the physics. */
   stepping: boolean;
   fine: boolean;
+  /** A big table with every print scattered across it (/photos), instead of a small pile. */
+  spread?: boolean;
+  /** Double-click a print (mouse) to open it. */
+  onOpen?: (index: number) => void;
   onReady: () => void;
   onFail: () => void;
 };
@@ -35,6 +40,26 @@ const START = [
   { x: -0.8, y: 1.4, z: 0.6, rx: 0.25, ry: 0.7, rz: -0.25 },
   { x: 0.3, y: 0.8, z: -0.75, rx: -0.35, ry: -0.5, rz: 0.15 },
 ];
+
+type Pose = { x: number; y: number; z: number; rx: number; ry: number; rz: number };
+
+// Spread: a seeded scatter over the whole table, stacked in the air so they
+// rain down one after another. The first photo falls last and lands on top.
+function spreadPose(index: number, n: number, halfW: number, halfD: number): Pose {
+  const rnd = (k: number) => {
+    const v = Math.sin((index + 1) * 12.9898 + k * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  return {
+    x: (rnd(1) * 2 - 1) * Math.max(0.2, halfW - 1.1),
+    // Far enough apart that no two start inside each other.
+    y: 1 + (n - 1 - index) * Math.min(0.3, 7 / Math.max(1, n - 1)),
+    z: (rnd(2) * 2 - 1) * Math.max(0.2, halfD - 1.4),
+    rx: (rnd(3) - 0.5) * 0.3,
+    ry: (rnd(4) - 0.5) * 1.6,
+    rz: (rnd(5) - 0.5) * 0.3,
+  };
+}
 
 function printTexture(img: HTMLImageElement, w: number, h: number) {
   // A white bordered print: paper with the photo inset, like a lab print.
@@ -61,10 +86,10 @@ function printTexture(img: HTMLImageElement, w: number, h: number) {
 }
 
 function useImages(srcs: string[], onFail: () => void) {
-  const [imgs, setImgs] = useState<HTMLImageElement[] | null>(null);
+  const [imgs, setImgs] = useState<(HTMLImageElement | null)[] | null>(null);
   useEffect(() => {
     let live = true;
-    Promise.all(
+    Promise.allSettled(
       srcs.map(
         (src) =>
           new Promise<HTMLImageElement>((res, rej) => {
@@ -76,8 +101,12 @@ function useImages(srcs: string[], onFail: () => void) {
           }),
       ),
     )
-      .then((list) => live && setImgs(list))
-      .catch(() => live && onFail());
+      .then((list) => {
+        if (!live) return;
+        // A photo that fails to load is left off the table; only all failing is a failure.
+        if (list.every((r) => r.status === "rejected")) onFail();
+        else setImgs(list.map((r) => (r.status === "fulfilled" ? r.value : null)));
+      });
     return () => {
       live = false;
     };
@@ -87,19 +116,20 @@ function useImages(srcs: string[], onFail: () => void) {
 
 // The visible table, in world units, for the current canvas size. Phones get
 // a smaller table so each print reads bigger.
-function useTable() {
+function useTable(spread = false) {
   const size = useThree((s) => s.size);
   return useMemo(() => {
-    const halfW = size.width < 640 ? 2.45 : 3.1;
+    const narrow = size.width < 640;
+    const halfW = spread ? (narrow ? 3.8 : 6.4) : narrow ? 2.45 : 3.1;
     const zoom = size.width / (halfW * 2);
     const elevation = Math.atan2(CAM.y, CAM.z);
     const halfD = size.height / (2 * zoom) / Math.sin(elevation);
     return { halfW, halfD, zoom };
-  }, [size.width, size.height]);
+  }, [size.width, size.height, spread]);
 }
 
-function Rig() {
-  const { zoom } = useTable();
+function Rig({ spread }: { spread: boolean }) {
+  const { zoom } = useTable(spread);
   const camera = useThree((s) => s.camera) as THREE.OrthographicCamera;
   useEffect(() => {
     camera.zoom = zoom;
@@ -110,9 +140,10 @@ function Rig() {
   return null;
 }
 
-function Table() {
-  const { halfW, halfD } = useTable();
-  const wall = 4;
+function Table({ spread }: { spread: boolean }) {
+  const { halfW, halfD } = useTable(spread);
+  // Tall enough that the spread's highest print starts under the ceiling.
+  const wall = spread ? 6 : 4;
   return (
     <>
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
@@ -148,12 +179,18 @@ function useWake() {
 function Print({
   print,
   index,
+  count,
+  spread,
+  onOpen,
   fine,
   grab,
   bodies,
 }: {
-  print: ScenePrint & { texture: THREE.Texture };
+  print: ScenePrint & { at: number; texture: THREE.Texture };
   index: number;
+  count: number;
+  spread: boolean;
+  onOpen?: (index: number) => void;
   fine: boolean;
   grab: MutableRefObject<Grab>;
   bodies: MutableRefObject<(RapierRigidBody | null)[]>;
@@ -161,7 +198,9 @@ function Print({
   const body = useRef<RapierRigidBody>(null);
   const wake = useWake();
   const h = (PRINT_W * print.height) / print.width;
-  const p = START[index % START.length];
+  const { halfW, halfD } = useTable(spread);
+  // Read once: the body keeps its own position after it's created.
+  const [p] = useState<Pose>(() => (spread ? spreadPose(index, count, halfW, halfD) : START[index % START.length]));
   const down = useRef<{ x: number; y: number; t: number } | null>(null);
 
   useEffect(() => {
@@ -223,6 +262,11 @@ function Print({
         material={materials}
         onPointerDown={onDown}
         onPointerUp={onUp}
+        onDoubleClick={(e) => {
+          if (!fine || !onOpen) return;
+          e.stopPropagation();
+          onOpen(print.at);
+        }}
         onPointerOver={() => fine && !grab.current && (document.body.style.cursor = "grab")}
         onPointerOut={() => fine && !grab.current && (document.body.style.cursor = "")}
       >
@@ -312,13 +356,24 @@ function FirstFrame({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-export default function PrintsScene({ prints, running, stepping, fine, onReady, onFail }: Props) {
+export default function PrintsScene({ prints, running, stepping, fine, spread = false, onOpen, onReady, onFail }: Props) {
   const srcs = useMemo(() => prints.map((p) => p.src), [prints]);
   const imgs = useImages(srcs, onFail);
   const grab = useRef<Grab>(null);
+  // Unmounting the canvas loses its context on purpose; that isn't a failure.
+  const leaving = useRef(false);
+  useEffect(() => {
+    leaving.current = false;
+    return () => {
+      leaving.current = true;
+    };
+  }, []);
   const bodies = useRef<(RapierRigidBody | null)[]>([]);
   const textured = useMemo(
-    () => (imgs ? prints.map((p, i) => ({ ...p, texture: printTexture(imgs[i], p.width, p.height) })) : null),
+    () =>
+      imgs
+        ? prints.flatMap((p, i) => (imgs[i] ? [{ ...p, at: i, texture: printTexture(imgs[i], p.width, p.height) }] : []))
+        : null,
     [imgs, prints],
   );
   useEffect(() => () => textured?.forEach((p) => p.texture.dispose()), [textured]);
@@ -338,11 +393,11 @@ export default function PrintsScene({ prints, running, stepping, fine, onReady, 
       onCreated={({ gl }) => {
         // iOS drops WebGL contexts when the app goes to the background; show
         // the still prints again instead of an empty table.
-        gl.domElement.addEventListener("webglcontextlost", onFail, { once: true });
+        gl.domElement.addEventListener("webglcontextlost", () => !leaving.current && onFail(), { once: true });
       }}
       aria-hidden
     >
-      <Rig />
+      <Rig spread={spread} />
       <ambientLight intensity={1.3} />
       <directionalLight
         position={[-4, 10, -3]}
@@ -359,9 +414,19 @@ export default function PrintsScene({ prints, running, stepping, fine, onReady, 
       />
       <Suspense fallback={null}>
         <Physics gravity={[0, -9.81, 0]} paused={!stepping} updateLoop="follow">
-          <Table />
+          <Table spread={spread} />
           {textured.map((p, i) => (
-            <Print key={p.src} print={p} index={i} fine={fine} grab={grab} bodies={bodies} />
+            <Print
+              key={p.src}
+              print={p}
+              index={i}
+              count={textured.length}
+              spread={spread}
+              onOpen={onOpen}
+              fine={fine}
+              grab={grab}
+              bodies={bodies}
+            />
           ))}
           <FirstFrame onReady={onReady} />
           <Waker stepping={stepping} grab={grab} bodies={bodies} />

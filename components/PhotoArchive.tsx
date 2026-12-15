@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Lightbox from "@/components/Lightbox";
 import { useReveal } from "@/components/useReveal";
-import { photoCategories, photoSrc, photoSrcSet, type Photo, type PhotoCategory } from "@/lib/content";
+import PhotoTable from "@/components/prints/PhotoTable";
+import { canRun } from "@/components/prints/PrintsTable";
+import { photoCategories, photoTable, photoSrc, photoSrcSet, type Photo, type PhotoCategory } from "@/lib/content";
 
 type Filter = "All" | PhotoCategory;
 const toSlug = (f: Filter) => f.toLowerCase().replace(/\s+/g, "-");
@@ -11,6 +13,18 @@ const toSlug = (f: Filter) => f.toLowerCase().replace(/\s+/g, "-");
 export default function PhotoArchive({ photos }: { photos: Photo[] }) {
   const [filter, setFilter] = useState<Filter>("All");
   const [viewing, setViewing] = useState<number | null>(null);
+  // The table view: offered only where it can run (WebGL 2, motion allowed, not saving data).
+  const [canTable, setCanTable] = useState(false);
+  const [table, setTable] = useState(false);
+  const [fine, setFine] = useState(true);
+  useEffect(() => {
+    setCanTable(canRun());
+    setFine(window.matchMedia("(pointer: fine)").matches);
+  }, []);
+  const tableFailed = useCallback(() => {
+    setTable(false);
+    setCanTable(false);
+  }, []);
 
   // Keep the filter (?c=travel) and the open photo (?p=two-lines) in the URL so both can be shared.
   useEffect(() => {
@@ -57,6 +71,11 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
   const grid = useRef<HTMLUListElement>(null);
   useReveal(grid, shown, true);
 
+  const tablePrints = useMemo(
+    () => shown.map((p) => ({ src: photoSrc(p.slug, 640), width: p.width, height: p.height })),
+    [shown],
+  );
+
   const filters: Filter[] = ["All", ...photoCategories];
 
   return (
@@ -81,7 +100,30 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
         })}
       </div>
 
-      <ul ref={grid} data-rv-intro className="mt-12 grid items-start gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      {canTable && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1">
+          <button
+            type="button"
+            onClick={() => setTable((t) => !t)}
+            className="link inline-flex min-h-11 items-center text-[0.95rem] font-medium text-ink decoration-ink/40 hover:decoration-ink"
+          >
+            {table ? photoTable.close : photoTable.open}
+          </button>
+          {table && <p className="text-[0.85rem] text-stone">{fine ? photoTable.hint.fine : photoTable.hint.touch}</p>}
+        </div>
+      )}
+
+      {table && (
+        <PhotoTable
+          key={filter}
+          prints={tablePrints}
+          fine={fine}
+          onOpen={view}
+          onFail={tableFailed}
+        />
+      )}
+
+      <ul ref={grid} data-rv-intro className={`mt-12 ${table ? "hidden" : "grid"} items-start gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3`}>
         {shown.map((p, i) => (
           <li key={p.slug}>
             <figure>
