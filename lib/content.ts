@@ -601,6 +601,13 @@ const favoriteSlugs = [
   "transito",
   "crowned",
 ];
+// /photos, the table view (see components/prints/PhotoTable.tsx).
+export const photoTable = {
+  open: "Toss them on the table",
+  close: "Back to the grid",
+  hint: { fine: "Throw them around. Double-click one to see it big.", touch: "Tap a print to flick it" },
+};
+
 export const favorites: Photo[] = favoriteSlugs.map((s) => {
   const photo = photos.find((p) => p.slug === `2026-${s}`);
   if (!photo) throw new Error(`Unknown favorite: ${s}`);
