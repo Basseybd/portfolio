@@ -9,7 +9,12 @@ export const metadata: Metadata = {
     "Travel, nights out, portraits, and New York, shot on a Fujifilm X100VI by Bassey Duke.",
   openGraph: {
     title: "Photos | Bassey Duke",
-    images: [{ url: "/og.png", width: 1200, height: 630 }],
+    images: [{ url: "/og-photos.jpg", width: 1200, height: 630, alt: "Photos by Bassey Duke: a grid of six favorites" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Photos | Bassey Duke",
+    images: ["/og-photos.jpg"],
   },
 };
 

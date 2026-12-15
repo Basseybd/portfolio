@@ -14,7 +14,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/life" },
   openGraph: {
     title: "Life | Bassey Duke",
-    images: [{ url: "/og.png", width: 1200, height: 630 }],
+    images: [{ url: "/og-life.jpg", width: 1200, height: 630, alt: "Life by Bassey Duke: three photo prints on graphite" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Life | Bassey Duke",
+    images: ["/og-life.jpg"],
   },
 };
 
