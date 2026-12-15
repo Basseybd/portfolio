@@ -101,10 +101,9 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
       </div>
 
       {canTable && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1">
           <button
             type="button"
-            aria-pressed={table}
             onClick={() => setTable((t) => !t)}
             className="link inline-flex min-h-11 items-center text-[0.95rem] font-medium text-ink decoration-ink/40 hover:decoration-ink"
           >
@@ -124,7 +123,7 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
         />
       )}
 
-      <ul ref={grid} data-rv-intro hidden={table} className="mt-12 grid items-start gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      <ul ref={grid} data-rv-intro className={`mt-12 ${table ? "hidden" : "grid"} items-start gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3`}>
         {shown.map((p, i) => (
           <li key={p.slug}>
             <figure>

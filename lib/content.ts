@@ -605,7 +605,8 @@ const favoriteSlugs = [
 export const photoTable = {
   open: "Toss them on the table",
   close: "Back to the grid",
-  hint: { fine: "Throw them around. Double-click one to see it big.", touch: "Tap a print to flick it" },
+  loading: "Laying them out",
+  hint: { fine: "Throw them around, double-click one to see it big", touch: "Tap a print to flick it, open photos from the grid" },
 };
 
 export const favorites: Photo[] = favoriteSlugs.map((s) => {

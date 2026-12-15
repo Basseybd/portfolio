@@ -52,11 +52,12 @@ function spreadPose(index: number, n: number, halfW: number, halfD: number): Pos
   };
   return {
     x: (rnd(1) * 2 - 1) * Math.max(0.2, halfW - 1.1),
-    y: 1 + (n - 1 - index) * Math.min(0.22, 4 / Math.max(1, n - 1)),
+    // Far enough apart that no two start inside each other.
+    y: 1 + (n - 1 - index) * Math.min(0.3, 7 / Math.max(1, n - 1)),
     z: (rnd(2) * 2 - 1) * Math.max(0.2, halfD - 1.4),
-    rx: (rnd(3) - 0.5) * 0.6,
+    rx: (rnd(3) - 0.5) * 0.3,
     ry: (rnd(4) - 0.5) * 1.6,
-    rz: (rnd(5) - 0.5) * 0.6,
+    rz: (rnd(5) - 0.5) * 0.3,
   };
 }
 
@@ -85,10 +86,10 @@ function printTexture(img: HTMLImageElement, w: number, h: number) {
 }
 
 function useImages(srcs: string[], onFail: () => void) {
-  const [imgs, setImgs] = useState<HTMLImageElement[] | null>(null);
+  const [imgs, setImgs] = useState<(HTMLImageElement | null)[] | null>(null);
   useEffect(() => {
     let live = true;
-    Promise.all(
+    Promise.allSettled(
       srcs.map(
         (src) =>
           new Promise<HTMLImageElement>((res, rej) => {
@@ -100,8 +101,12 @@ function useImages(srcs: string[], onFail: () => void) {
           }),
       ),
     )
-      .then((list) => live && setImgs(list))
-      .catch(() => live && onFail());
+      .then((list) => {
+        if (!live) return;
+        // A photo that fails to load is left off the table; only all failing is a failure.
+        if (list.every((r) => r.status === "rejected")) onFail();
+        else setImgs(list.map((r) => (r.status === "fulfilled" ? r.value : null)));
+      });
     return () => {
       live = false;
     };
@@ -115,7 +120,7 @@ function useTable(spread = false) {
   const size = useThree((s) => s.size);
   return useMemo(() => {
     const narrow = size.width < 640;
-    const halfW = spread ? (narrow ? 3.3 : 6.4) : narrow ? 2.45 : 3.1;
+    const halfW = spread ? (narrow ? 3.8 : 6.4) : narrow ? 2.45 : 3.1;
     const zoom = size.width / (halfW * 2);
     const elevation = Math.atan2(CAM.y, CAM.z);
     const halfD = size.height / (2 * zoom) / Math.sin(elevation);
@@ -137,7 +142,8 @@ function Rig({ spread }: { spread: boolean }) {
 
 function Table({ spread }: { spread: boolean }) {
   const { halfW, halfD } = useTable(spread);
-  const wall = 4;
+  // Tall enough that the spread's highest print starts under the ceiling.
+  const wall = spread ? 6 : 4;
   return (
     <>
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
@@ -180,7 +186,7 @@ function Print({
   grab,
   bodies,
 }: {
-  print: ScenePrint & { texture: THREE.Texture };
+  print: ScenePrint & { at: number; texture: THREE.Texture };
   index: number;
   count: number;
   spread: boolean;
@@ -259,8 +265,7 @@ function Print({
         onDoubleClick={(e) => {
           if (!fine || !onOpen) return;
           e.stopPropagation();
-          grab.current = null;
-          onOpen(index);
+          onOpen(print.at);
         }}
         onPointerOver={() => fine && !grab.current && (document.body.style.cursor = "grab")}
         onPointerOut={() => fine && !grab.current && (document.body.style.cursor = "")}
@@ -355,9 +360,20 @@ export default function PrintsScene({ prints, running, stepping, fine, spread = 
   const srcs = useMemo(() => prints.map((p) => p.src), [prints]);
   const imgs = useImages(srcs, onFail);
   const grab = useRef<Grab>(null);
+  // Unmounting the canvas loses its context on purpose; that isn't a failure.
+  const leaving = useRef(false);
+  useEffect(() => {
+    leaving.current = false;
+    return () => {
+      leaving.current = true;
+    };
+  }, []);
   const bodies = useRef<(RapierRigidBody | null)[]>([]);
   const textured = useMemo(
-    () => (imgs ? prints.map((p, i) => ({ ...p, texture: printTexture(imgs[i], p.width, p.height) })) : null),
+    () =>
+      imgs
+        ? prints.flatMap((p, i) => (imgs[i] ? [{ ...p, at: i, texture: printTexture(imgs[i], p.width, p.height) }] : []))
+        : null,
     [imgs, prints],
   );
   useEffect(() => () => textured?.forEach((p) => p.texture.dispose()), [textured]);
@@ -377,7 +393,7 @@ export default function PrintsScene({ prints, running, stepping, fine, spread = 
       onCreated={({ gl }) => {
         // iOS drops WebGL contexts when the app goes to the background; show
         // the still prints again instead of an empty table.
-        gl.domElement.addEventListener("webglcontextlost", onFail, { once: true });
+        gl.domElement.addEventListener("webglcontextlost", () => !leaving.current && onFail(), { once: true });
       }}
       aria-hidden
     >
