@@ -11,23 +11,31 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "The short version",
     body: [
-      "Slather ranks your skincare by asking which of two products you like better. You can use it as a guest, and then your shelf never leaves your phone. If you sign in, your shelf is saved to your account so friends you accept can see it. There are no ads, no tracking, no analytics and no crash reporting, and we never sell your data.",
+      "Slather ranks your skincare by asking which of two products you like better. You can use it as a guest, and then your shelf never leaves your phone. If you sign in, your shelf is saved to your account so friends you accept can see it. There are no ads, no tracking, no third-party analytics and no crash reporting, and we never sell your data. The only usage numbers we keep are anonymous counts, described below, and you can switch them off.",
     ],
   },
   {
     title: "What stays on your phone",
     body: [
-      "As a guest, everything: the products you ranked, your answers to each comparison, your bought again and finished marks, and your morning and night routine.",
-      "Your answer to the 18 or older question, whether you finished the intro, and whether you chose guest mode are kept on the phone only and never sent anywhere.",
-      "If you choose a skin type and sensitivity in the intro, they stay on the phone. They are never sent to us and never appear on anything you share.",
+      "As a guest, everything about you and your shelf: the products you ranked, your answers to each comparison, your bought again and finished marks, and your morning and night routine.",
+      "Your answer to the 18 or older question, whether you finished the first run, and whether you chose guest mode are kept on the phone only and never sent anywhere.",
+      "If you choose a skin type and sensitivity in You, they stay on the phone. They are never sent to us and never appear on anything you share.",
     ],
   },
   {
     title: "If you sign in",
     body: [
       "Signing in is optional. You can sign in with Apple, Google, or an email and password. Sign-in is handled by Supabase, our database provider, and we receive your email address, plus your name if Apple or Google shares it. The app never stores your password.",
-      "While signed in, your account keeps your shelf, rankings, comparison answers, marks and routine, so they come back on another phone. The first time you sign in on a phone, the guest shelf and routine on it move into your account.",
+      "While signed in, your account keeps your shelf, rankings, comparison answers, marks and routine, so they come back on another phone. The first time you sign in on a phone, the guest shelf and routine on it move into your account. If your account already has a shelf, the app asks first: you can add this phone's products to it or keep your account as it is, and nothing is changed until you answer.",
       "You pick a handle and display name. Any signed-in person who has not blocked you, and whom you have not blocked, can see them, so friends can find you.",
+    ],
+  },
+  {
+    title: "Anonymous usage counts",
+    body: [
+      "To see roughly how the beta is used, the app counts a few things: the app being opened (at most once a day per phone), the first run ending or being skipped, a product being ranked, a sign-in, a follow request, and a recommendation being sent. Each count is only the name of what happened and the day. It holds nothing about you, your account, your phone, which product, or any score, and it is sent without your sign-in.",
+      "The counts are kept in our own database, not with any analytics company. Nobody using the app can read them. Like any request the app makes, a count appears for a short time in our hosting provider's request logs, which we can also see, with the network address, the time, and the app and system version. Those logs are not kept with the counts. Within that short window a count could in principle be matched by address and time to other requests from the same phone.",
+      "Counts are sent unless you switch them off or tell the app you are under 18. Turn them off any time in You, Settings, Share anonymous usage counts. After that, this phone sends none.",
     ],
   },
   {
@@ -56,7 +64,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Age",
     body: [
-      "Accounts and friends are for people 18 and older. Slather asks before sign-in, and an answer of under 18 stops at a screen with no way past. We do not knowingly collect anything from anyone under 18.",
+      "Accounts and friends are for people 18 and older. Slather asks before sign-in, and an answer of under 18 stops at a screen with no way past. We do not knowingly collect personal information from anyone under 18. The anonymous counts above hold nothing about a person, and they stop once a phone answers under 18.",
     ],
   },
   {
@@ -91,7 +99,7 @@ export default function SlatherPrivacyPage() {
         >
           Privacy policy
         </h1>
-        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 17, 2026</p>
+        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 19, 2026</p>
         {sections.map((s) => (
           <div key={s.title} className="mt-12">
             <h2 className="font-display text-[1.45rem] font-medium leading-snug">{s.title}</h2>
