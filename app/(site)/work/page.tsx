@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Hero from "@/components/Hero";
 import SelectedWork from "@/components/SelectedWork";
+import Apps from "@/components/Apps";
 import Timeline from "@/components/Timeline";
 import Services from "@/components/Services";
 import OffTheClock from "@/components/OffTheClock";
@@ -17,6 +18,7 @@ export default function WorkPage() {
     <>
       <Hero />
       <SelectedWork />
+      <Apps />
       <Timeline items={timeline} />
       <Services />
       <SideBuilds />
