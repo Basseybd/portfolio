@@ -66,7 +66,9 @@ for (const [path, hash, heading] of [
 }
 
 test("without scripts the form still posts, and never puts details in the address", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  // Reduced motion turns off the smooth glide to the hash. With scripts off, Playwright
+  // can't wait out a moving page: it finds the button "not stable" once, then hangs.
+  const context = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "reduce" });
   const page = await context.newPage();
   const sent = await stub(page);
   await page.goto("/work#testflight");
