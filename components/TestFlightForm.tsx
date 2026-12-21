@@ -5,7 +5,7 @@ import { useForm, ValidationError } from "@formspree/react";
 import { apps, appsIntro, site } from "@/lib/content";
 
 const field =
-  "mt-1 w-full rounded-none border-0 border-b border-ink/30 bg-transparent px-0 py-2.5 text-[1.0625rem] text-ink placeholder:text-stone transition-colors duration-200 hover:border-ink/60 focus:border-ink focus:ring-0";
+  "mt-1 w-full rounded-none border-0 border-b border-ink/60 bg-transparent px-0 py-2.5 text-[1.0625rem] text-ink placeholder:text-stone transition-colors duration-200 hover:border-ink focus:border-ink focus:ring-0";
 const labelClass = "text-[0.9rem] text-stone";
 const errorClass = "mt-1.5 block text-[0.9rem] font-medium text-ink underline decoration-ink/40";
 
@@ -15,11 +15,19 @@ export default function TestFlightForm() {
   const [state, handleSubmit] = useForm("xoqzrlko");
   const [picked, setPicked] = useState<string[]>(apps.map((a) => a.name));
   const done = useRef<HTMLParagraphElement>(null);
+  const failed = useRef<HTMLParagraphElement>(null);
 
   // The form disappears when it's sent, so take the reader to the answer.
   useEffect(() => {
     if (state.succeeded) done.current?.focus();
   }, [state.succeeded]);
+  // The button is off while it sends and drops focus, so pick it up at the message.
+  useEffect(() => {
+    if (state.errors) failed.current?.focus();
+  }, [state.errors]);
+
+  const bad = (name: "firstName" | "lastName" | "email") =>
+    state.errors?.getFieldErrors(name).length ? { "aria-invalid": true, "aria-describedby": `tf-${name}-error` } : {};
 
   if (state.succeeded) {
     return (
@@ -33,7 +41,7 @@ export default function TestFlightForm() {
     setPicked((now) => (now.includes(name) ? now.filter((n) => n !== name) : [...now, name]));
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form action="https://formspree.io/f/xoqzrlko" method="POST" onSubmit={handleSubmit} className="space-y-8">
       <input type="hidden" name="_subject" value="TestFlight invite request" />
       <input type="hidden" name="apps" value={picked.join(", ")} />
       {/* Honeypot: people never see it, bots fill it in, Formspree drops those. */}
@@ -50,7 +58,7 @@ export default function TestFlightForm() {
                 onChange={() => toggle(a.name)}
                 className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
               />
-              <span className="flex min-h-11 items-center gap-2 border border-ink/30 px-4 text-[1rem] text-stone transition-colors duration-200 peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ink">
+              <span className="flex min-h-11 items-center gap-2 border border-ink/60 px-4 text-[1rem] text-stone transition-colors duration-200 peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ink">
                 {a.name}
               </span>
             </label>
@@ -61,18 +69,19 @@ export default function TestFlightForm() {
       <div className="grid gap-8 sm:grid-cols-2">
         <label className="block">
           <span className={labelClass}>First name</span>
-          <input name="firstName" type="text" autoComplete="given-name" required maxLength={60} className={field} />
-          <ValidationError prefix="First name" field="firstName" errors={state.errors} className={errorClass} />
+          <input {...bad("firstName")} name="firstName" type="text" autoComplete="given-name" required maxLength={60} className={field} />
+          <ValidationError prefix="First name" id="tf-firstName-error" field="firstName" errors={state.errors} className={errorClass} />
         </label>
         <label className="block">
           <span className={labelClass}>Last name</span>
-          <input name="lastName" type="text" autoComplete="family-name" required maxLength={60} className={field} />
-          <ValidationError prefix="Last name" field="lastName" errors={state.errors} className={errorClass} />
+          <input {...bad("lastName")} name="lastName" type="text" autoComplete="family-name" required maxLength={60} className={field} />
+          <ValidationError prefix="Last name" id="tf-lastName-error" field="lastName" errors={state.errors} className={errorClass} />
         </label>
       </div>
       <label className="block">
         <span className={labelClass}>Apple account email</span>
         <input
+          {...bad("email")}
           name="email"
           type="email"
           inputMode="email"
@@ -83,13 +92,12 @@ export default function TestFlightForm() {
           maxLength={120}
           className={field}
         />
-        <ValidationError prefix="Email" field="email" errors={state.errors} className={errorClass} />
+        <ValidationError prefix="Email" id="tf-email-error" field="email" errors={state.errors} className={errorClass} />
       </label>
 
       <div aria-live="polite">
-        <ValidationError errors={state.errors} className={errorClass} />
         {state.errors && (
-          <p className="mt-1.5 text-[0.95rem] text-stone">
+          <p ref={failed} tabIndex={-1} className="mt-1.5 text-[0.95rem] text-stone">
             That didn&rsquo;t send. Try again, or email{" "}
             <a href={`mailto:${site.email}?subject=TestFlight%20invite`} className="link">
               {site.email}

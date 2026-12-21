@@ -55,7 +55,7 @@ export default function ContactForm() {
           Message sent. I&rsquo;ll get back to you at the email you gave.
         </p>
       ) : (
-        <form onSubmit={handleSubmit} onInput={onInput} className="space-y-8">
+        <form action="https://formspree.io/f/xoqzrlko" method="POST" onSubmit={handleSubmit} onInput={onInput} className="space-y-8">
           <input type="hidden" name="_subject" value="New message from basseyduke.io" />
           <div className="grid gap-8 sm:grid-cols-2">
             <label className="block">

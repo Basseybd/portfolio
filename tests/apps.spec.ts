@@ -43,6 +43,7 @@ test("a failed send says so and gives the email", async ({ page }) => {
   const form = await fill(page);
   await form.getByRole("button", { name: "Ask for an invite" }).click();
   await expect(form).toContainText("That didn’t send.");
+  await expect(form.getByText("That didn’t send.")).toBeFocused();
   await expect(form.getByLabel("First name")).toHaveValue("Test");
 });
 
@@ -53,10 +54,25 @@ test("no app picked means nothing to send", async ({ page }) => {
   await expect(form.getByRole("button", { name: "Ask for an invite" })).toBeDisabled();
 });
 
-for (const path of ["/apps", "/testflight"]) {
-  test(`${path} goes to the apps on /work`, async ({ page }) => {
+for (const [path, hash, heading] of [
+  ["/apps", "apps", "Apps I’m making"],
+  ["/testflight", "testflight", "Not on the TestFlight yet?"],
+]) {
+  test(`${path} goes to #${hash} on /work`, async ({ page }) => {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/work#apps$/);
-    await expect(page.getByRole("heading", { name: "Apps I’m making" })).toBeInViewport();
+    await expect(page).toHaveURL(new RegExp(`/work#${hash}$`));
+    await expect(page.getByRole("heading", { name: heading })).toBeInViewport();
   });
 }
+
+test("without scripts the form still posts, and never puts details in the address", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  const sent = await stub(page);
+  await page.goto("/work#testflight");
+  const form = await fill(page);
+  await form.getByRole("button", { name: "Ask for an invite" }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(page.url()).not.toContain("example.com");
+  await context.close();
+});

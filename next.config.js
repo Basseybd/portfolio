@@ -41,7 +41,10 @@ const nextConfig = {
   },
   // Short links to share with friends.
   async redirects() {
-    return ["/apps", "/testflight"].map((source) => ({ source, destination: "/work#apps", permanent: false }));
+    return [
+      { source: "/apps", destination: "/work#apps", permanent: false },
+      { source: "/testflight", destination: "/work#testflight", permanent: false },
+    ];
   },
   async headers() {
     return [
