@@ -137,29 +137,9 @@ export default function Timeline({ items }: { items: Milestone[] }) {
                   <p className="mt-1 text-[0.95rem] text-chrome-light">{m.org}</p>
                   <p className="mt-3 max-w-[19rem] text-[1rem] leading-relaxed text-silver">{m.detail}</p>
                 </div>
-                {i === items.length - 1 && <span className="sr-only">Current role.</span>}
+                {i === 0 && <span className="sr-only">Current role.</span>}
               </li>
             ))}
-            <li
-              data-on="true"
-              className="group/item relative pl-7 pt-4 group-data-[pinned=true]/tl:w-[24rem] group-data-[pinned=true]/tl:shrink-0 group-data-[pinned=true]/tl:pl-0 group-data-[pinned=true]/tl:pt-0"
-            >
-              <p className="font-display text-[2.6rem] font-medium leading-none tracking-[-0.02em] text-chrome-light group-data-[pinned=true]/tl:text-[4.5rem]">
-                Now
-              </p>
-              <div className="mt-4 transition-[opacity,transform] duration-700 ease-out group-data-[pinned=true]/tl:mt-[8.25rem] group-data-[on=false]/item:translate-y-3 group-data-[on=false]/item:opacity-0">
-                <h3 className="text-[1.15rem] font-bold leading-snug">Building with AI</h3>
-                <p className="mt-3 max-w-[19rem] text-[1rem] leading-relaxed text-silver">
-                  Shipping AI features, tinkering on side projects, and taking photos in between.
-                </p>
-                <a
-                  href="#contact"
-                  className="link mt-4 inline-block text-[1.0625rem] decoration-chrome-light hover:text-chrome-light"
-                >
-                  Say hi
-                </a>
-              </div>
-            </li>
           </ol>
         </div>
 
