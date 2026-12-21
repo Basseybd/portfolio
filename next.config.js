@@ -41,7 +41,17 @@ const nextConfig = {
     unoptimized: true,
   },
   async headers() {
-    return [{ source: "/:path*", headers }];
+    return [
+      { source: "/:path*", headers },
+      // Shared plans are other people's content: never indexed, never cached.
+      {
+        source: "/scuff/s/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+    ];
   },
 };
 

@@ -29,10 +29,20 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: "npx next start -p 3200",
-    url: "http://localhost:3200",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      // A tiny stand-in for the Scuff server, so shared-plan tests never touch the real one.
+      command: "node tests/scuff-stub.mjs",
+      url: "http://127.0.0.1:3201/health",
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
+      command: "npx next start -p 3200",
+      url: "http://localhost:3200",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { SCUFF_API_URL: "http://127.0.0.1:3201" },
+    },
+  ],
 });
