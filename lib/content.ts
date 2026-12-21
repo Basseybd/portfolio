@@ -35,43 +35,13 @@ export type Milestone = {
   detail: string;
 };
 
-// Chronological. Promotion years are approximate (see the fact sheet).
+// Newest first, and the first one is the current job. Promotion years are approximate (see the fact sheet).
 export const timeline: Milestone[] = [
   {
-    year: "2017",
-    title: "Software Engineer",
-    org: "Philadelphia Parking Authority",
-    detail: "Redesigned a JavaScript UI. Python automation cut processing from days to minutes.",
-  },
-  {
-    year: "2018",
-    title: "Reliability Engineer Intern",
-    org: "Comcast",
-    detail: "Integrated React into a legacy codebase and brought test coverage to 99%.",
-  },
-  {
-    year: "2020",
-    title: "B.S. Computer Science, AI",
-    org: "Drexel University",
-    detail: "Concentration in Artificial Intelligence. AJ Drexel Scholarship.",
-  },
-  {
-    year: "2021",
-    title: "Software Engineer",
-    org: "Accenture",
-    detail: "Replaced HP LoadRunner with JMeter for 150+ teams, saving $2M+ a year. COVID-19 outreach platform for 1M+ patients.",
-  },
-  {
-    year: "2022",
-    title: "Software Engineer II",
-    org: "Accenture",
-    detail: "Generative AI website platform for Accenture Song, $100M+ in revenue within 6 months. Led the move to Amazon EKS.",
-  },
-  {
-    year: "2025",
-    title: "Program Director",
-    org: "Africode",
-    detail: "Appointed by the CEO to run mentorship: 12 mentors, 36 mentees, 4 countries.",
+    year: "Now",
+    title: "Senior Software Engineer",
+    org: "Capital One, since 2025",
+    detail: "AI features in production, plus reliability and tooling work across the stack.",
   },
   {
     year: "2025",
@@ -81,9 +51,39 @@ export const timeline: Milestone[] = [
   },
   {
     year: "2025",
-    title: "Senior Software Engineer",
-    org: "Capital One",
-    detail: "AI features in production, plus reliability and tooling work across the stack.",
+    title: "Program Director",
+    org: "Africode",
+    detail: "Appointed by the CEO to run mentorship: 12 mentors, 36 mentees, 4 countries.",
+  },
+  {
+    year: "2022",
+    title: "Software Engineer II",
+    org: "Accenture",
+    detail: "Generative AI website platform for Accenture Song, $100M+ in revenue within 6 months. Led the move to Amazon EKS.",
+  },
+  {
+    year: "2021",
+    title: "Software Engineer",
+    org: "Accenture",
+    detail: "Replaced HP LoadRunner with JMeter for 150+ teams, saving $2M+ a year. COVID-19 outreach platform for 1M+ patients.",
+  },
+  {
+    year: "2020",
+    title: "B.S. Computer Science, AI",
+    org: "Drexel University",
+    detail: "Concentration in Artificial Intelligence. AJ Drexel Scholarship.",
+  },
+  {
+    year: "2018",
+    title: "Reliability Engineer Intern",
+    org: "Comcast",
+    detail: "Integrated React into a legacy codebase and brought test coverage to 99%.",
+  },
+  {
+    year: "2017",
+    title: "Software Engineer",
+    org: "Philadelphia Parking Authority",
+    detail: "Redesigned a JavaScript UI. Python automation cut processing from days to minutes.",
   },
 ];
 
