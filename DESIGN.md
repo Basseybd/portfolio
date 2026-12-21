@@ -12,7 +12,9 @@ in-app browser (iOS WebKit).
   two doors, **Work** and **Life**, each a pixel abstract. Hover wakes the
   pixels; a click floods the screen and carries you through.
 - `/work` The sleek portfolio, kept close to the original: hero with the glyph
-  portrait, selected work, pinned experience timeline, services, the toolkit
+  portrait, selected work, the iPhone apps with a TestFlight sign-up (`apps` in
+  `lib/content.ts`, screens in `public/apps`, short links `/apps` and
+  `/testflight`), pinned experience timeline, services, the toolkit
   (side builds show above it only when `sideBuilds` has entries), a short Off
   the clock band that points to `/life`, contact with the orb.
 - `/life` Quick and short. Bio on the left (pinned on wide screens): "Hey, I'm Bassey.", links to `/photos` and @bassey.jpeg, a one-line "Book a shoot" and a line pointing to OTL. The first photo is his mirror photo, captioned "That's me" (`life.me`), then the favorites in the order of `favorites` in `lib/content.ts`. Wide screens: a flat stack (`PhotoStack`) pinned beside the bio; scroll picks the photo and a timed wipe (a band in its accent color, then the photo) always finishes, the photo drifts a little with scroll and a hairline shows progress. Phones and tablets: a plain feed (`LifeFeed`) with color-block reveals, never pinned. Both end on "See all photos". Tap a photo for the lightbox, which grows out of it. Reduced motion and no-JS on wide screens get the print deck instead.

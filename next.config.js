@@ -39,6 +39,13 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // Short links to share with friends.
+  async redirects() {
+    return [
+      { source: "/apps", destination: "/work#apps", permanent: false },
+      { source: "/testflight", destination: "/work#testflight", permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers },

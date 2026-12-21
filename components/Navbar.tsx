@@ -8,6 +8,7 @@ import { favorites, site } from "@/lib/content";
 
 const links = [
   { href: "/work#work", label: "Work" },
+  { href: "/work#apps", label: "Apps" },
   { href: "/work#experience", label: "Experience" },
   { href: "/work#focus", label: "Focus" },
   { href: "/work#contact", label: "Contact" },
@@ -46,11 +47,11 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 bg-ground">
       <nav className="page flex h-16 items-center justify-between" aria-label="Main">
-        <WorldLink href="/" world="home" className="font-display text-[1.3rem] font-medium tracking-[-0.01em]">
+        <WorldLink href="/" world="home" className="whitespace-nowrap font-display text-[1.3rem] font-medium tracking-[-0.01em]">
           Bassey Duke
         </WorldLink>
 
-        <ul className="hidden items-center gap-7 md:flex">
+        <ul className="hidden items-center gap-4 md:flex lg:gap-7">
           {links.map((l) => (
             <li key={l.href}>
               <SectionLink

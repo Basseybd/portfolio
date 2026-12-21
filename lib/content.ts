@@ -245,6 +245,56 @@ export const services = [
   },
 ];
 
+export type App = {
+  slug: string;
+  name: string;
+  line: string;
+  body: string;
+  /** What the real screen in public/apps shows. */
+  alt: string;
+  /** The published privacy policy, when there is one on this site. */
+  privacy?: string;
+};
+
+// iPhone apps in beta. Screens are {slug}-390.webp and -780.webp, the icon is
+// {slug}-icon.webp, all in public/apps, captured from the real apps with sample lists.
+// The Apps block hides itself when this is empty.
+export const apps: App[] = [
+  {
+    slug: "scuff",
+    name: "Scuff",
+    line: "A training log with no account needed.",
+    body: "Start the workout, log the set, rest, repeat. It stays on your phone unless you sign in or share.",
+    alt: "A Scuff workout called Pull A, with warm-up steps, sets to log and a rest timer",
+    privacy: "/scuff/privacy",
+  },
+  {
+    slug: "slather",
+    name: "Slather",
+    line: "Rank your skincare without typing a score.",
+    body: "Pick which of two products worked better. It builds your shelf, best first.",
+    alt: "A sample Slather shelf, with cleansers, toners and serums ranked from best to worst",
+    privacy: "/slather/privacy",
+  },
+  {
+    slug: "spritzy",
+    name: "Spritzy",
+    line: "Rank your perfumes and see your taste.",
+    body: "Same idea for fragrance, and your list turns into a cloud of the notes you like.",
+    alt: "A sample Spritzy list of perfumes under a cloud that leans amber, sweet and woody",
+  },
+];
+
+export const appsIntro = {
+  heading: "Apps I’m making",
+  body: "Three iPhone apps I design and build on my own time. They’re in beta on TestFlight, Apple’s app for trying things early.",
+  formHeading: "Not on the TestFlight yet?",
+  formBody: "Send me your name and the email you use for your Apple account. I add people by hand, then Apple emails you the invite.",
+  needs: "You need an iPhone on iOS 16.4 or later. Slather and Spritzy are for people 18 and over.",
+  privacy:
+    "I only use this to set up your invite. The form is delivered by Formspree and the invite comes from Apple. Email me any time and I’ll delete it.",
+};
+
 export type SideBuild = {
   title: string;
   body: string;
