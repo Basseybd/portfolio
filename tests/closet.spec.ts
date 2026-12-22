@@ -27,3 +27,16 @@ test("the pinned bio never slides over the closet", async ({ page }) => {
   const closet = await page.locator("#closet").boundingBox();
   expect(bio!.y + bio!.height).toBeLessThanOrEqual(closet!.y);
 });
+
+test("slow fonts never leave the closet heading under the top bar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.route(/\.woff2?($|\?)/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1200));
+    await route.continue();
+  });
+  await page.goto("/shop", { waitUntil: "networkidle" });
+  const top = () => page.locator("#closet h2").evaluate((h) => h.getBoundingClientRect().top);
+  await expect.poll(async () => Math.round(await top()), { timeout: 10_000 }).toBe(80);
+  await page.waitForTimeout(1500);
+  expect(Math.round(await top())).toBe(80);
+});

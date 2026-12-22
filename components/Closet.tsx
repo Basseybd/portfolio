@@ -1,9 +1,11 @@
+import SettleHash from "@/components/SettleHash";
 import { closet } from "@/lib/content";
 
 // "Shop my closet" at the end of /life: one row per shop, each opening that app's page.
 export default function Closet() {
   return (
-    <section id="closet" aria-labelledby="closet-title" className="mt-24 scroll-mt-16 border-graphite-rule lg:mt-0 lg:border-t lg:py-28">
+    <section id="closet" aria-labelledby="closet-title" className="mt-24 border-graphite-rule lg:mt-0 lg:border-t lg:py-28">
+      <SettleHash id="closet" />
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-12">
         <div className="lg:col-span-5">
           <h2 id="closet-title" className="font-display text-[2.6rem] font-medium leading-[1.05] tracking-[-0.015em] sm:text-[3.25rem]">
