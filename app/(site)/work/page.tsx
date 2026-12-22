@@ -3,9 +3,8 @@ import Hero from "@/components/Hero";
 import SelectedWork from "@/components/SelectedWork";
 import Apps from "@/components/Apps";
 import Timeline from "@/components/Timeline";
-import Services from "@/components/Services";
 import OffTheClock from "@/components/OffTheClock";
-import SideBuilds from "@/components/SideBuilds";
+import SettleHash from "@/components/SettleHash";
 import Contact from "@/components/Contact";
 import { timeline } from "@/lib/content";
 
@@ -18,12 +17,14 @@ export default function WorkPage() {
     <>
       <Hero />
       <SelectedWork />
-      <Apps />
       <Timeline items={timeline} />
-      <Services />
-      <SideBuilds />
+      <Apps />
       <OffTheClock />
       <Contact />
+      {/* Everything under the timeline moves when it pins. */}
+      {["apps", "testflight", "off-the-clock", "contact"].map((id) => (
+        <SettleHash key={id} id={id} />
+      ))}
     </>
   );
 }

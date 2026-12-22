@@ -14,7 +14,9 @@ type Props = {
 // Full-screen viewer, moving like iOS Photos: the photo grows out of the
 // thumbnail you tapped and flies back into it on close; Next and Previous slide
 // the photos past each other; on touch the photo follows your finger, sideways
-// to change photos and down to close. Arrow keys, Escape and a click outside the
+// to change photos and down to close. Pinch, double tap, a trackpad pinch or the
+// plus and minus keys zoom in; a zoomed photo drags around inside its edges.
+// Arrow keys, Escape and a click outside the
 // photo work too. Transforms, opacity and a little blur only; reduced motion
 // gets plain cuts.
 
@@ -23,6 +25,13 @@ const CLOSE_MS = 460;
 const SLIDE_MS = 480;
 const MORPH = "cubic-bezier(0.32, 0.72, 0, 1)"; // long, soft landing for flights
 const OUT = "cubic-bezier(0.23, 1, 0.32, 1)"; // strong ease-out for entrances
+
+const MAX_ZOOM = 4;
+const TAP_ZOOM = 2.5;
+type View = { s: number; x: number; y: number };
+const HOME: View = { s: 1, x: 0, y: 0 };
+const css = (v: View) => `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.s})`;
+const limit = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
@@ -77,6 +86,14 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
   const hidden = useRef<HTMLImageElement | null>(null); // thumbnail hidden under a flight
   const drag = useRef<{ x: number; y: number; t: number; axis: "x" | "y" | null; dx: number; dy: number } | null>(null);
   const dragged = useRef(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const zoom = useRef<View>(HOME); // where the photo is heading, or resting
+  const glide = useRef<Animation | null>(null); // the photo easing to `zoom`
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; x: number; y: number; from: View } | null>(null);
+  const pan = useRef<{ x: number; y: number; from: View; t: number; vx: number; vy: number } | null>(null);
+  const tap = useRef<{ x: number; y: number; t: number } | null>(null);
+  const pressed = useRef<{ x: number; y: number; t: number } | null>(null);
 
   const current = index === null ? null : photos[index];
   const slug = current?.slug;
@@ -164,12 +181,105 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     return () => dlg.removeEventListener("close", handle);
   }, [onClose]);
 
+  // Zoom. `zoom` is a scale and an offset from where the photo rests at 1x.
+  const markZoom = () => {
+    const dlg = ref.current;
+    if (!dlg) return;
+    if (zoom.current.s > 1.01) dlg.dataset.zoomed = "";
+    else delete dlg.dataset.zoomed;
+  };
+  const resetZoom = () => {
+    zoom.current = HOME;
+    glide.current?.cancel();
+    glide.current = null;
+    fingers.current.clear();
+    pinch.current = pan.current = tap.current = pressed.current = drag.current = null;
+    markZoom();
+  };
+  // Freeze the photo wherever a glide has got to, so the next move starts from there.
+  const holdStill = () => {
+    const img = shot.current;
+    if (!img || !glide.current) return;
+    const m = new DOMMatrixReadOnly(getComputedStyle(img).transform);
+    glide.current.cancel();
+    glide.current = null;
+    zoom.current = { s: m.a, x: m.e, y: m.f };
+    img.style.transform = css(zoom.current);
+  };
+  const setView = (v: View) => {
+    zoom.current = v;
+    if (shot.current) shot.current.style.transform = css(v);
+    markZoom();
+  };
+  // The nearest view with the photo still covering the stage, or centered if it's smaller.
+  const inside = (v: View): View => {
+    const img = shot.current;
+    const box = stage.current;
+    const s = limit(v.s, 1, MAX_ZOOM);
+    if (!img || !box || s <= 1.01) return HOME;
+    const mx = Math.max(0, (img.offsetWidth * s - box.clientWidth) / 2);
+    const my = Math.max(0, (img.offsetHeight * s - box.clientHeight) / 2);
+    return { s, x: limit(v.x, -mx, mx), y: limit(v.y, -my, my) };
+  };
+  const glideTo = (target: View) => {
+    const img = shot.current;
+    if (!img) return;
+    holdStill();
+    const from = img.style.transform || css(HOME);
+    zoom.current = target;
+    img.style.transform = target.s === 1 ? "" : css(target);
+    markZoom();
+    if (target.s > 1) img.sizes = "2400px"; // past 1x, take the sharpest file
+    if (reduce.current) return;
+    const a = img.animate([{ transform: from }, { transform: css(target) }], { duration: 380, easing: OUT });
+    glide.current = a;
+    a.onfinish = () => {
+      if (glide.current === a) glide.current = null;
+    };
+  };
+  // Scale to `s` with whatever is under (x, y) staying under it.
+  const around = (from: View, s: number, x: number, y: number, toX = x, toY = y): View => {
+    const box = stage.current?.getBoundingClientRect();
+    if (!box) return from;
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
+    const k = s / from.s;
+    return { s, x: toX - cx - (x - cx - from.x) * k, y: toY - cy - (y - cy - from.y) * k };
+  };
+  const zoomBy = (k: number) => {
+    const box = stage.current?.getBoundingClientRect();
+    if (box) glideTo(inside(around(zoom.current, limit(zoom.current.s * k, 1, MAX_ZOOM), box.left + box.width / 2, box.top + box.height / 2)));
+  };
+  const canZoom = () => !closing.current && shot.current?.style.opacity !== "0";
+
+  // A trackpad pinch arrives as a wheel with ctrl held. Zoom the photo, not the page.
+  useEffect(() => {
+    const box = stage.current;
+    if (!box) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && zoom.current.s <= 1) return;
+      e.preventDefault();
+      if (!canZoom()) return;
+      holdStill();
+      const z = zoom.current;
+      if (e.ctrlKey) {
+        if (shot.current) shot.current.sizes = "2400px";
+        setView(inside(around(z, limit(z.s * Math.exp(-e.deltaY * 0.01), 1, MAX_ZOOM), e.clientX, e.clientY)));
+      } else setView(inside({ s: z.s, x: z.x - e.deltaX, y: z.y - e.deltaY }));
+    };
+    box.addEventListener("wheel", onWheel, { passive: false });
+    return () => box.removeEventListener("wheel", onWheel);
+    // Everything it reads lives in refs; the stage mounts and unmounts with `open`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   // Close: the photo flies back into its thumbnail (or sinks away if that's off
   // screen) and the page comes back up around it.
   const close = () => {
     const dlg = ref.current;
     if (!dlg?.open || closing.current) return;
     closing.current = true;
+    holdStill();
     const img = shot.current;
     let finished = false;
     const finish = () => {
@@ -178,6 +288,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       dlg.querySelectorAll("[data-lb-ghost]").forEach((g) => g.remove());
       dlg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
       [img, veil.current, ...parts()].forEach((el) => el?.removeAttribute("style"));
+      resetZoom();
       showThumb();
       dlg.close();
     };
@@ -222,6 +333,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     const dlg = ref.current;
     const img = shot.current;
     if (index === null || photos.length < 2 || closing.current) return;
+    holdStill();
     land();
     if (dlg && img && !reduce.current) {
       const r = img.getBoundingClientRect(); // starts where a swipe left it
@@ -240,6 +352,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
         () => g.remove(),
       );
     }
+    resetZoom();
     dir.current = delta;
     onIndex((index + delta + photos.length) % photos.length);
   };
@@ -260,16 +373,85 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     );
   }, [slug]);
 
-  // Touch: the photo follows the finger. Sideways changes photos; down closes.
+  // Fingers. One at 1x: sideways changes photos, down closes. Two: pinch. One
+  // while zoomed (or the mouse): pan. Two quick taps: zoom to that spot and back.
+  const startPan = (x: number, y: number) => {
+    pan.current = { x, y, from: zoom.current, t: performance.now(), vx: 0, vy: 0 };
+  };
+  const unswipe = () => {
+    glideTo(HOME);
+    const v = veil.current;
+    if (v?.style.opacity) {
+      v.animate([{ opacity: v.style.opacity }, { opacity: 1 }], { duration: 320, easing: OUT });
+      v.style.opacity = "";
+    }
+    parts().forEach((p) => (p.style.opacity = ""));
+  };
   const onPointerDown = (e: React.PointerEvent) => {
-    dragged.current = false;
-    if (e.pointerType !== "touch" || closing.current) return;
-    drag.current = { x: e.clientX, y: e.clientY, t: performance.now(), axis: null, dx: 0, dy: 0 };
+    if (fingers.current.size === 0) dragged.current = false;
+    if ((e.target as Element).closest("button") || e.button !== 0 || !canZoom()) return;
+    const touch = e.pointerType !== "mouse";
+    pressed.current = fingers.current.size ? null : { x: e.clientX, y: e.clientY, t: performance.now() };
+    if (!touch && zoom.current.s <= 1) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    holdStill();
+    if (fingers.current.size === 2) {
+      // A swipe that turns into a pinch starts the pinch from where the swipe had the photo.
+      const d = drag.current;
+      if (d?.axis === "x") zoom.current = { s: 1, x: d.dx, y: 0 };
+      if (d?.axis === "y") {
+        if (veil.current) veil.current.style.opacity = "";
+        parts().forEach((p) => (p.style.opacity = ""));
+      }
+      drag.current = pan.current = tap.current = null;
+      dragged.current = true;
+      const [a, b] = Array.from(fingers.current.values());
+      pinch.current = { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, from: zoom.current };
+      if (shot.current) shot.current.sizes = "2400px";
+    } else if (fingers.current.size === 1) {
+      if (zoom.current.s > 1.01) startPan(e.clientX, e.clientY);
+      else {
+        // Caught on its way back from a swipe: pick it up where it is.
+        const z = zoom.current;
+        zoom.current = HOME;
+        drag.current = { x: e.clientX - z.x, y: e.clientY - z.y, t: performance.now(), axis: null, dx: 0, dy: 0 };
+      }
+    }
   };
   const onPointerMove = (e: React.PointerEvent) => {
-    const d = drag.current;
+    const f = fingers.current.get(e.pointerId);
     const img = shot.current;
-    if (!d || !img) return;
+    if (!f || !img || closing.current) return;
+    if (pan.current) {
+      const now = performance.now();
+      const ms = Math.max(1, now - pan.current.t);
+      pan.current.vx = pan.current.vx * 0.6 + ((e.clientX - f.x) / ms) * 0.4;
+      pan.current.vy = pan.current.vy * 0.6 + ((e.clientY - f.y) / ms) * 0.4;
+      pan.current.t = now;
+    }
+    f.x = e.clientX;
+    f.y = e.clientY;
+    const p = pinch.current;
+    if (p && fingers.current.size >= 2) {
+      const [a, b] = Array.from(fingers.current.values());
+      let s = (p.from.s * Math.hypot(a.x - b.x, a.y - b.y)) / p.dist;
+      // Past either end it gives a little, then settles back on release.
+      if (s < 1) s = 1 - (1 - s) * 0.4;
+      if (s > MAX_ZOOM) s = MAX_ZOOM + (s - MAX_ZOOM) * 0.2;
+      setView(around(p.from, s, p.x, p.y, (a.x + b.x) / 2, (a.y + b.y) / 2));
+      return;
+    }
+    if (pan.current) {
+      const q = pan.current;
+      const want = { s: q.from.s, x: q.from.x + e.clientX - q.x, y: q.from.y + e.clientY - q.y };
+      const edge = inside(want);
+      if (Math.hypot(e.clientX - q.x, e.clientY - q.y) > 6) dragged.current = true;
+      setView({ s: want.s, x: edge.x + (want.x - edge.x) * 0.3, y: edge.y + (want.y - edge.y) * 0.3 });
+      return;
+    }
+    const d = drag.current;
+    if (!d) return;
     d.dx = e.clientX - d.x;
     d.dy = e.clientY - d.y;
     if (!d.axis && Math.hypot(d.dx, d.dy) > 8) d.axis = Math.abs(d.dx) > Math.abs(d.dy) ? "x" : "y";
@@ -282,24 +464,59 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       parts().forEach((p) => (p.style.opacity = String(Math.max(0, 1 - k * 4))));
     }
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: React.PointerEvent) => {
+    const held = fingers.current.delete(e.pointerId);
+    if (closing.current) return;
+    const cancelled = e.type === "pointercancel";
+    const now = performance.now();
+
+    if (pinch.current) {
+      if (fingers.current.size >= 2) return;
+      pinch.current = null;
+      const rest = Array.from(fingers.current.values())[0];
+      // One finger stays down: carry on as a pan, unless the photo is back at its own size.
+      if (rest && zoom.current.s > 1.01) return startPan(rest.x, rest.y);
+      return glideTo(inside(zoom.current));
+    }
+
+    // Two quick taps in the same place.
+    const down = pressed.current;
+    pressed.current = null;
+    if (!cancelled && down && now - down.t < 300 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 && canZoom()) {
+      const first = tap.current;
+      if (first && now - first.t < 320 && Math.hypot(e.clientX - first.x, e.clientY - first.y) < 32) {
+        tap.current = pan.current = drag.current = null;
+        dragged.current = true;
+        return glideTo(zoom.current.s > 1.01 ? HOME : inside(around(HOME, TAP_ZOOM, e.clientX, e.clientY)));
+      }
+      // Only a tap on the photo starts a double tap; one beside it closes the viewer.
+      const r = shot.current?.getBoundingClientRect();
+      const on = r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+      tap.current = on ? { x: e.clientX, y: e.clientY, t: now } : null;
+    }
+    if (!held) return;
+
+    if (pan.current) {
+      const q = pan.current;
+      pan.current = null;
+      const flick = now - q.t < 60 && !cancelled ? 140 : 0;
+      return glideTo(inside({ ...zoom.current, x: zoom.current.x + q.vx * flick, y: zoom.current.y + q.vy * flick }));
+    }
+
     const d = drag.current;
     const img = shot.current;
     drag.current = null;
-    if (!d || !d.axis || !img) return;
-    dragged.current = true;
-    const ms = Math.max(1, performance.now() - d.t);
-    if (d.axis === "x" && (Math.abs(d.dx) > 60 || Math.abs(d.dx / ms) > 0.45)) return step(d.dx < 0 ? 1 : -1);
-    if (d.axis === "y" && (d.dy > 110 || d.dy / ms > 0.5)) return close();
-    // Not far enough: settle back.
-    img.animate([{ transform: img.style.transform || "none" }, { transform: "none" }], { duration: 320, easing: OUT });
-    img.style.transform = "";
-    const v = veil.current;
-    if (v?.style.opacity) {
-      v.animate([{ opacity: v.style.opacity }, { opacity: 1 }], { duration: 320, easing: OUT });
-      v.style.opacity = "";
+    if (!d || !img) return;
+    if (!d.axis) {
+      if (img.style.transform) glideTo(HOME);
+      return;
     }
-    parts().forEach((p) => (p.style.opacity = ""));
+    dragged.current = true;
+    if (cancelled) return unswipe();
+    const ms = Math.max(1, now - d.t);
+    if (d.axis === "x" && photos.length > 1 && (Math.abs(d.dx) > 60 || Math.abs(d.dx / ms) > 0.45)) return step(d.dx < 0 ? 1 : -1);
+    if (d.axis === "y" && (d.dy > 110 || d.dy / ms > 0.5)) return close();
+    unswipe(); // Not far enough.
   };
   // A swipe that ends on the background shouldn't count as a click outside.
   const clickedOutside = (e: React.MouseEvent) => {
@@ -307,6 +524,9 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       dragged.current = false;
       return;
     }
+    // The stage holds the pointer during a touch, so go by where the click was, not its target.
+    const r = shot.current?.getBoundingClientRect();
+    if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
     if (e.target === e.currentTarget) close();
   };
 
@@ -324,8 +544,8 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     <dialog
       ref={ref}
       aria-label="Photo viewer"
-      className="on-dark m-0 h-[100dvh] max-h-none w-screen max-w-none bg-transparent p-0 text-rice backdrop:bg-transparent"
-      style={{ overscrollBehavior: "contain" }}
+      className="on-dark group/lb m-0 h-[100dvh] overflow-hidden max-h-none w-screen max-w-none bg-transparent p-0 text-rice backdrop:bg-transparent"
+      style={{ overscrollBehavior: "contain", touchAction: "none" }}
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -334,13 +554,16 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") step(1);
         if (e.key === "ArrowLeft") step(-1);
+        if (e.ctrlKey || e.metaKey || !canZoom()) return;
+        if (e.key === "+" || e.key === "=") zoomBy(1.6);
+        if (e.key === "-") zoomBy(1 / 1.6);
       }}
     >
       <div ref={veil} aria-hidden className="pointer-events-none absolute inset-0 bg-graphite" />
       {current && index !== null && (
         <div className="relative flex h-full flex-col">
-          <div data-lb-ui className="page flex h-16 shrink-0 items-center justify-between">
-            <span className="label text-silver">
+          <div data-lb-ui className="page pointer-events-none relative z-10 flex h-16 shrink-0 items-center justify-between">
+            <span className="label text-silver transition-opacity duration-200 group-data-[zoomed]/lb:opacity-0">
               <span key={index} className="cut-word">
                 <span>{index + 1}</span>
               </span>{" "}
@@ -349,7 +572,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
             <button
               type="button"
               onClick={close}
-              className="min-h-11 px-2 py-3 text-[0.95rem] font-medium text-rice transition-colors duration-200 hover:text-chrome-light"
+              className="pointer-events-auto -mr-2 min-h-11 px-3 py-2 text-[0.95rem] font-medium text-rice transition-colors duration-200 hover:text-chrome-light group-data-[zoomed]/lb:bg-graphite"
               autoFocus
             >
               Close
@@ -357,7 +580,8 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
           </div>
 
           <div
-            className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-24"
+            ref={stage}
+            className="relative flex min-h-0 flex-1 items-center justify-center px-4 group-data-[zoomed]/lb:cursor-grab group-data-[zoomed]/lb:active:cursor-grabbing sm:px-24"
             style={{ touchAction: "none" }}
             onClick={clickedOutside}
             onPointerDown={onPointerDown}
@@ -391,7 +615,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
                   type="button"
                   data-lb-ui
                   onClick={() => step(-1)}
-                  className="absolute left-3 top-1/2 hidden -translate-y-1/2 px-3 py-3 text-[0.95rem] text-silver transition-colors duration-200 hover:text-rice sm:block"
+                  className="absolute left-3 top-1/2 hidden -translate-y-1/2 px-3 py-3 group-data-[zoomed]/lb:invisible text-[0.95rem] text-silver transition-colors duration-200 hover:text-rice sm:block"
                 >
                   Previous
                 </button>
@@ -399,7 +623,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
                   type="button"
                   data-lb-ui
                   onClick={() => step(1)}
-                  className="absolute right-3 top-1/2 hidden -translate-y-1/2 px-3 py-3 text-[0.95rem] text-silver transition-colors duration-200 hover:text-rice sm:block"
+                  className="absolute right-3 top-1/2 hidden -translate-y-1/2 px-3 py-3 group-data-[zoomed]/lb:invisible text-[0.95rem] text-silver transition-colors duration-200 hover:text-rice sm:block"
                 >
                   Next
                 </button>
@@ -407,7 +631,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
             )}
           </div>
 
-          <div data-lb-ui className="page flex shrink-0 flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-5">
+          <div data-lb-ui className="page flex shrink-0 flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-5 group-data-[zoomed]/lb:invisible">
             <span key={current.slug} className="font-display text-[1.15rem] font-medium">
               <CutIn lines={[current.title]} />
             </span>
@@ -418,7 +642,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
           </div>
           {/* Phones: Previous and Next where the thumb is; swiping still works. */}
           {photos.length > 1 && (
-            <div data-lb-ui className="page flex shrink-0 items-center justify-between pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
+            <div data-lb-ui className="page flex shrink-0 items-center justify-between pb-[max(0.75rem,env(safe-area-inset-bottom))] group-data-[zoomed]/lb:invisible sm:hidden">
               <button type="button" onClick={() => step(-1)} className="min-h-11 px-1 text-[0.95rem] font-medium text-rice">
                 Previous
               </button>

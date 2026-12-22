@@ -41,8 +41,8 @@ export default function ContactForm() {
 
   return (
     <div>
-      <div className="mb-8 flex items-center gap-3">
-        <div className="-ml-6 h-36 w-36 shrink-0 sm:h-44 sm:w-44">
+      <div className="mb-5 flex items-center gap-3">
+        <div className="-ml-6 h-28 w-28 shrink-0 sm:h-40 sm:w-40">
           <ThinkingOrb state={orbState} />
         </div>
         <p role="status" aria-live="polite" className="text-[0.95rem] text-steel">
@@ -82,7 +82,7 @@ export default function ContactForm() {
             <span className="text-[0.9rem] text-steel">Message</span>
             <textarea
               name="message"
-              rows={5}
+              rows={3}
               required
               placeholder="What’s on your mind…"
               className={`${field} resize-y`}
