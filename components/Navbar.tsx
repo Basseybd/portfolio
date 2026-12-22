@@ -8,9 +8,8 @@ import { favorites, site } from "@/lib/content";
 
 const links = [
   { href: "/work#work", label: "Work" },
-  { href: "/work#apps", label: "Apps" },
   { href: "/work#experience", label: "Experience" },
-  { href: "/work#focus", label: "Focus" },
+  { href: "/work#apps", label: "Apps" },
   { href: "/work#contact", label: "Contact" },
 ];
 const lifeColor = favorites[0]?.accent;

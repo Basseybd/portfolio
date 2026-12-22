@@ -87,12 +87,16 @@ export const timeline: Milestone[] = [
   },
 ];
 
+/** The pictures the pixel panel can draw (components/WorkPixels.tsx). */
+export type WorkPicture = "message" | "fish" | "lock" | "build" | "react";
+
 export type Work = {
   verb: string;
   title: string;
   outcome: string;
   detail: string;
   stack: string[];
+  picture: WorkPicture;
 };
 
 export const selectedWork: Work[] = [
@@ -103,6 +107,7 @@ export const selectedWork: Work[] = [
     detail:
       "An AI assistant that checks messages for mistakes and sensitive details before they go out. I built the review experience that keeps a person in the loop, plus the APIs and data behind it.",
     stack: ["LLM integration", "React", "Node.js"],
+    picture: "message",
   },
   {
     verb: "Co-built",
@@ -111,6 +116,7 @@ export const selectedWork: Work[] = [
     detail:
       "A Claude prototype that picks up preferences from conversation and asks the follow-up a good person would. Mention seafood, and it asks what kind.",
     stack: ["Claude", "TypeScript", "Prompt design"],
+    picture: "fish",
   },
   {
     verb: "Led",
@@ -119,6 +125,7 @@ export const selectedWork: Work[] = [
     detail:
       "People were getting signed out in the middle of their work. I tracked down why and fixed it.",
     stack: ["Node.js", "React", "AWS"],
+    picture: "lock",
   },
   {
     verb: "Delivered",
@@ -127,6 +134,7 @@ export const selectedWork: Work[] = [
     detail:
       "Compared the modern build tools, picked one, and moved a large React app over to it, tidying up the TypeScript setup on the way.",
     stack: ["TypeScript", "React"],
+    picture: "build",
   },
   {
     verb: "Led",
@@ -135,6 +143,7 @@ export const selectedWork: Work[] = [
     detail:
       "Ran the big refactors with Claude Code agents and kept the test suite green the whole way.",
     stack: ["Claude Code", "React"],
+    picture: "react",
   },
 ];
 
@@ -226,25 +235,6 @@ export const otherExperience = [
   },
 ];
 
-export const services = [
-  {
-    title: "LLM features in real products",
-    body: "Adding AI to apps that already have users: the model calls, the APIs around them, and the interface people actually touch.",
-  },
-  {
-    title: "Guardrails and human review",
-    body: "Checks that catch bad or sensitive output before it ships, plus review flows that keep a person in control.",
-  },
-  {
-    title: "Agentic coding workflows",
-    body: "Setting up Claude Code and similar agents for large refactors and upgrades, with tests that prove nothing broke.",
-  },
-  {
-    title: "Front-end modernization",
-    body: "React upgrades, editor migrations, and build tooling that turns minutes into seconds.",
-  },
-];
-
 export type App = {
   slug: string;
   name: string;
@@ -304,7 +294,7 @@ export type SideBuild = {
   liveLabel: string;
 };
 
-// The Side builds block hides itself when this is empty.
+// Listed under the iPhone apps on /work.
 export const sideBuilds: SideBuild[] = [
   {
     title: "Gallop",

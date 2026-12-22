@@ -158,15 +158,13 @@ export default function GlyphPortrait({ src, alt }: Props) {
       setFont();
     };
 
-    // On 1x screens thin glyph strokes wash out, so give them a hairline stroke.
+    // Thin glyphs wash out, most of all on 1x screens, so give them a hairline stroke.
     const paint = (c: (typeof cells)[number]) => {
       lctx.fillStyle = c.color;
       lctx.fillText(c.ch, c.x, c.y);
-      if (dpr < 2) {
-        lctx.strokeStyle = c.color;
-        lctx.lineWidth = 0.6;
-        lctx.strokeText(c.ch, c.x, c.y);
-      }
+      lctx.strokeStyle = c.color;
+      lctx.lineWidth = dpr < 2 ? 0.6 : 0.45;
+      lctx.strokeText(c.ch, c.x, c.y);
     };
 
     // Incremental reveal: glyphs land in chrome-light first, then settle into
@@ -320,8 +318,7 @@ export default function GlyphPortrait({ src, alt }: Props) {
   };
 
   return (
-    <div>
-      <div className="chrome-bezel p-[5px] shadow-[0_30px_60px_-30px_rgba(27,26,24,0.55)]">
+    <div className="relative w-full self-start">
       <div ref={wrapRef} className="relative aspect-square w-full overflow-hidden bg-graphite">
         <canvas
           ref={canvasRef}
@@ -331,18 +328,16 @@ export default function GlyphPortrait({ src, alt }: Props) {
           className="absolute inset-0 h-full w-full cursor-crosshair"
         />
       </div>
-      </div>
-      <div className="mt-3 flex items-baseline justify-between gap-6 border-t border-ink/70 pt-2.5">
-        <span className="whitespace-nowrap text-[0.95rem] text-ink">Bassey Duke</span>
-        <button
-          type="button"
-          onClick={toggle}
-          aria-pressed={developed}
-          className="label text-stone transition-colors duration-200 hover:text-steel"
-        >
-          {developed ? "Back to code" : finePointer ? "Hover to develop" : "Tap to develop"}
-        </button>
-      </div>
+      <div aria-hidden className="chrome absolute inset-x-0 bottom-0 h-[2px] md:hidden" />
+      <div aria-hidden className="chrome-v absolute inset-y-0 left-0 hidden w-[2px] md:block" />
+      <button
+        type="button"
+        onClick={toggle}
+        aria-pressed={developed}
+        className="label on-dark absolute bottom-[2px] right-0 min-h-11 bg-graphite px-4 text-silver transition-colors duration-200 hover:text-rice md:bottom-0"
+      >
+        {developed ? "Back to code" : finePointer ? "Hover to develop" : "Tap to develop"}
+      </button>
     </div>
   );
 }

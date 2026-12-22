@@ -11,15 +11,17 @@ in-app browser (iOS WebKit).
   through a cube, a counter to 100%, liquid chrome behind it). Then the landing:
   two doors, **Work** and **Life**, each a pixel abstract. Hover wakes the
   pixels; a click floods the screen and carries you through.
-- `/work` The sleek portfolio, kept close to the original: hero with the glyph
-  portrait, selected work, the iPhone apps with a TestFlight sign-up (`apps` in
-  `lib/content.ts`, screens in `public/apps`, short links `/apps` and
-  `/testflight`), pinned experience timeline, services, the toolkit
-  (side builds show above it only when `sideBuilds` has entries), a short Off
-  the clock band that points to `/life`, contact with the orb.
+- `/work` The sleek portfolio: the glyph
+  portrait running to the edge of the first screen, selected work as an index
+  you open one row at a time beside the pixel panel (`WorkPixels`, one picture
+  per project, set by `picture` in `lib/content.ts`), pinned experience
+  timeline, the iPhone apps with side builds and a TestFlight sign-up under
+  them (`apps` and `sideBuilds`, screens in `public/apps`, short links `/apps`
+  and `/testflight`), a short Off the clock band that points to `/life`,
+  contact with the orb. The pixel panel is this page's one authored moment.
 - `/life` Quick and short. Bio on the left (pinned on wide screens): "Hey, I'm Bassey.", links to `/photos` and @bassey.jpeg, a one-line "Book a shoot" and a line pointing to OTL. The first photo is him with his camera, captioned "That's me" (`life.me`), then the favorites in the order of `favorites` in `lib/content.ts`. Wide screens: a flat stack (`PhotoStack`) pinned beside the bio; scroll picks the photo and a timed wipe (a band in its accent color, then the photo) always finishes, the photo drifts a little with scroll and a hairline shows progress. Phones and tablets: a plain feed (`LifeFeed`) with color-block reveals, never pinned. Both end on "See all photos". Under them, "Shop my closet" (`Closet`, `closet` in `lib/content.ts`) lists his Depop, Vinted and Poshmark as hairline rows; `/shop` lands there. Tap a photo for the lightbox, which grows out of it. Reduced motion and no-JS on wide screens get the print deck instead.
 - Footer (`Footer`): the last thing on `/work`, `/life` and `/photos`, never pinned. Work, Life and Photos in the display face, the outside links, a chrome hairline, then his name set gutter to gutter (`.footer-name`, sized in container units).
-- `/photos` Full archive (all photos, filters, lightbox). `?c=` keeps the filter
+- `/photos` Full archive (all photos, filters, lightbox). Big and small frames in blocks that always fill the width; `lib/photo-layout.ts` picks the sizes from the count, so the viewing order never changes. `?c=` keeps the filter
   and `?p=` the open photo in the URL.
 
 ## Tokens (tailwind.config.ts)
@@ -69,7 +71,9 @@ Never green UI. Never the old cream, terracotta, or burnt orange.
 - The preloader plays once per session, never on a client navigation, and can
   always be skipped with a tap or a key.
 - WebGL must fall back gracefully (show a CSS chrome sheen or the image).
-- Images come from `public/photos/{slug}-{640|1200|2400}.webp` via
+- The photo viewer pinches, double taps and drags like a phone's own.
+- Interrupted motion carries on from where it is, never restarts.
+- Images come from `public/photos/{slug}-{640|1200|1620|2400}.webp` via
   `photoSrc` / `photoSrcSet` in `lib/content.ts`. Always set width and height.
 - No eyebrows or kickers above headings, no 01 / 02 numbering unless the
   content really is a sequence, no unicode arrows or emoji as icons (draw SVG).

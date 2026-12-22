@@ -41,17 +41,20 @@ export default function Timeline({ items }: { items: Milestone[] }) {
     }
 
     let distance = 0;
+    let travel = 0;
     let raf = 0;
 
     const measure = () => {
       distance = Math.max(0, track.scrollWidth - window.innerWidth);
-      section.style.height = `${distance + window.innerHeight}px`;
+      // The track runs a little ahead of the scroll, so the section never drags.
+      travel = distance * 0.7;
+      section.style.height = `${travel + window.innerHeight}px`;
     };
 
     const frame = () => {
       raf = 0;
       const top = section.getBoundingClientRect().top;
-      const progress = distance ? Math.min(1, Math.max(0, -top / distance)) : 0;
+      const progress = travel ? Math.min(1, Math.max(0, -top / travel)) : 0;
       track.style.transform = `translate3d(${-progress * distance}px,0,0)`;
       if (barRef.current) barRef.current.style.transform = `scaleX(${progress})`;
       const line = window.innerWidth * 0.78;

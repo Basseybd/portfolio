@@ -1,14 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Lightbox from "@/components/Lightbox";
 import { useReveal } from "@/components/useReveal";
 import PhotoTable from "@/components/prints/PhotoTable";
 import { canRun } from "@/components/prints/PrintsTable";
+import { layout, type Frame } from "@/lib/photo-layout";
 import { photoCategories, photoTable, photoSrc, photoSrcSet, type Photo, type PhotoCategory } from "@/lib/content";
 
 type Filter = "All" | PhotoCategory;
 const toSlug = (f: Filter) => f.toLowerCase().replace(/\s+/g, "-");
+
+const place = (f: Frame) =>
+  ({
+    "--p": f.phone,
+    "--m": f.mid.span,
+    "--m-rows": f.mid.rows,
+    "--m-grow": f.mid.rows - 1,
+    "--m-at": f.mid.at,
+    "--w": f.wide.span,
+    "--w-rows": f.wide.rows,
+    "--w-grow": f.wide.rows - 1,
+    "--w-at": f.wide.at,
+  }) as CSSProperties;
+const pct = (span: number) => Math.ceil((span / 60) * 100);
+// Phones get the frame's real width, capped so a 3x screen takes the 1620 file and not the 2400.
+const onPhone = (span: number) => (span === 60 ? "min(calc(100vw - 40px), 360px)" : "calc(50vw - 28px)");
+const sizesFor = (f: Frame) =>
+  `(min-width: 1344px) ${Math.ceil((f.wide.span / 60) * 1272)}px, (min-width: 1024px) ${pct(f.wide.span)}vw, (min-width: 640px) ${pct(f.mid.span)}vw, ${onPhone(f.phone)}`;
 
 export default function PhotoArchive({ photos }: { photos: Photo[] }) {
   const [filter, setFilter] = useState<Filter>("All");
@@ -71,6 +90,8 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
   const grid = useRef<HTMLUListElement>(null);
   useReveal(grid, shown, true);
 
+  const frames = useMemo(() => layout(shown.length), [shown]);
+
   const tablePrints = useMemo(
     () => shown.map((p) => ({ src: photoSrc(p.slug, 640), width: p.width, height: p.height })),
     [shown],
@@ -123,37 +144,37 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
         />
       )}
 
-      <ul ref={grid} data-rv-intro className={`mt-12 ${table ? "hidden" : "grid"} items-start gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3`}>
+      <ul ref={grid} data-rv-intro hidden={table} className="photo-grid mt-12">
         {shown.map((p, i) => (
-          <li key={p.slug}>
-            <figure>
+          <li key={p.slug} style={place(frames[i])}>
+            <figure className="flex h-full flex-col">
+              {/* A big frame grows to meet the two rows beside it, which trims a sliver off its sides. */}
               <button
                 type="button"
                 onClick={() => view(i)}
                 aria-label={`View larger: ${p.title}`}
-                className="relative block w-full cursor-zoom-in overflow-hidden bg-rule"
+                className="relative block aspect-[2/3] w-full cursor-zoom-in overflow-hidden bg-rule"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photoSrc(p.slug, 1200)}
                   srcSet={photoSrcSet(p)}
-                  sizes="(min-width: 1024px) 30vw, (min-width: 640px) 46vw, 92vw"
+                  sizes={sizesFor(frames[i])}
                   width={p.width}
                   height={p.height}
                   alt={p.alt}
                   loading={i < 2 ? "eager" : "lazy"}
                   fetchPriority={i === 0 ? "high" : "auto"}
                   decoding="async"
-                  className="rv-img block h-auto w-full"
+                  className="rv-img absolute inset-0 h-full w-full object-cover"
                 />
                 <span aria-hidden className="rv-block" style={{ ["--accent" as string]: p.accent }} />
               </button>
-              <figcaption className="mt-3 border-t border-ink/70 pt-2.5">
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="font-display text-[1.1rem] font-medium leading-snug">{p.title}</span>
-                  <span className="max-w-[50%] text-right text-[0.85rem] leading-snug text-stone">{p.place}</span>
-                </div>
-                <p className="label mt-1 text-stone">{p.settings}</p>
+              <figcaption className="mt-3 border-t border-ink/70 pt-2">
+                <span className="block font-display text-[1.08rem] font-medium leading-snug">
+                  {p.title}
+                </span>{" "}
+                <span className="block text-[0.85rem] leading-snug text-stone">{p.place}</span>
               </figcaption>
             </figure>
           </li>

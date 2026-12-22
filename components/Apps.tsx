@@ -1,13 +1,13 @@
 import Link from "next/link";
 import TestFlightForm from "@/components/TestFlightForm";
-import { apps, appsIntro } from "@/lib/content";
+import { apps, appsIntro, sideBuilds } from "@/lib/content";
 
 // The iPhone apps in beta, with a way to ask for a TestFlight invite.
 export default function Apps() {
   if (apps.length === 0) return null;
   return (
     <section id="apps" aria-labelledby="apps-title" className="bg-paper">
-      <div className="page py-24 sm:py-32">
+      <div className="page py-20 sm:py-28">
         <div className="grid gap-5 lg:grid-cols-12 lg:gap-x-12">
           <h2
             id="apps-title"
@@ -20,24 +20,25 @@ export default function Apps() {
           </p>
         </div>
 
-        <ul className="mt-14 grid gap-12 md:grid-cols-3 md:gap-x-10 lg:gap-x-16">
+        {/* Phones swipe through them sideways; wide screens get a stepped row. */}
+        <ul tabIndex={0} aria-label="iPhone apps" className="apps-row mt-10 md:mt-16">
           {apps.map((a) => (
-            <li key={a.slug} className="grid grid-cols-[8.75rem_1fr] items-center gap-x-6 md:block">
-              <div className="chrome-bezel overflow-hidden rounded-[1.35rem] p-[3px] md:rounded-[2.4rem] md:p-[5px]">
+            <li key={a.slug}>
+              <div className="chrome-bezel overflow-hidden rounded-[2.2rem] p-[4px] md:rounded-[2.4rem] md:p-[5px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/apps/${a.slug}-780.webp`}
                   srcSet={`/apps/${a.slug}-390.webp 390w, /apps/${a.slug}-780.webp 780w`}
-                  sizes="(min-width: 1024px) 340px, (min-width: 768px) 30vw, 140px"
+                  sizes="(min-width: 1024px) 340px, (min-width: 768px) 30vw, 68vw"
                   width={780}
                   height={1688}
                   alt={a.alt}
                   loading="lazy"
                   decoding="async"
-                  className="block h-auto w-full rounded-[1.2rem] md:rounded-[2.1rem]"
+                  className="block h-auto w-full rounded-[1.95rem] md:rounded-[2.1rem]"
                 />
               </div>
-              <div className="md:mt-8">
+              <div className="mt-6 md:mt-8">
                 <h3 className="flex items-center gap-3 font-display text-[1.6rem] font-medium leading-tight">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -67,7 +68,27 @@ export default function Apps() {
           ))}
         </ul>
 
-        <div id="testflight" className="mt-20 grid gap-10 border-t border-ink/20 pt-12 lg:grid-cols-12 lg:gap-x-12">
+        {sideBuilds.map((b) => (
+          <div key={b.title} className="mt-14 grid gap-x-12 gap-y-4 border-t border-ink/20 pt-10 md:mt-20 lg:grid-cols-12">
+            <h3 className="font-display text-[1.9rem] font-medium leading-[1.12] tracking-[-0.01em] sm:text-[2.3rem] lg:col-span-5">
+              {b.title}
+            </h3>
+            <div className="lg:col-span-6 lg:col-start-7">
+              <p className="text-[1.0625rem] leading-relaxed text-stone">{b.body}</p>
+              <p className="label mt-3 text-stone">{b.stack}</p>
+              <p className="mt-2 flex flex-wrap gap-x-6 text-[1rem]">
+                <a href={b.live} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center decoration-ink hover:text-steel">
+                  {b.liveLabel}
+                </a>
+                <a href={b.code} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center decoration-rule hover:decoration-ink">
+                  Source on GitHub
+                </a>
+              </p>
+            </div>
+          </div>
+        ))}
+
+        <div id="testflight" className="mt-12 grid gap-10 border-t border-ink/20 pt-12 lg:grid-cols-12 lg:gap-x-12">
           <div className="lg:col-span-5">
             <h3 className="font-display text-[1.9rem] font-medium leading-[1.12] tracking-[-0.01em] sm:text-[2.3rem]">
               {appsIntro.formHeading}
