@@ -1,4 +1,5 @@
 import { WorldLink } from "@/components/transition/WorldTransition";
+import PrintsTable from "@/components/prints/PrintsTable";
 import { offTheClock, photoSrc, photos, type Photo } from "@/lib/content";
 
 // A short graphite band on /work that points over to /life.
@@ -29,31 +30,36 @@ export default function OffTheClock() {
           </WorldLink>
         </div>
 
-        <WorldLink
-          href="/life"
-          world="life"
-          color={lead?.accent}
-          aria-label={offTheClock.cta}
-          className="group grid grid-cols-4 gap-2 sm:gap-3 lg:col-span-6 lg:col-start-7"
+        <PrintsTable
+          prints={picks.map((p) => ({ src: photoSrc(p.slug, 640), width: p.width, height: p.height }))}
+          hint={offTheClock.hint}
         >
-          {picks.map((p, i) => (
-            <span
-              key={p.slug}
-              className={`relative block aspect-[2/3] overflow-hidden bg-graphite-rule ${i % 2 ? "translate-y-5" : ""}`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={photoSrc(p.slug, 640)}
-                width={p.width}
-                height={p.height}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-              />
-            </span>
-          ))}
-        </WorldLink>
+          <WorldLink
+            href="/life"
+            world="life"
+            color={lead?.accent}
+            aria-label={offTheClock.cta}
+            className="group grid w-full grid-cols-4 gap-2 sm:gap-3"
+          >
+            {picks.map((p, i) => (
+              <span
+                key={p.slug}
+                className={`relative block aspect-[2/3] overflow-hidden bg-graphite-rule ${i % 2 ? "translate-y-5" : ""}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photoSrc(p.slug, 640)}
+                  width={p.width}
+                  height={p.height}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                />
+              </span>
+            ))}
+          </WorldLink>
+        </PrintsTable>
       </div>
     </section>
   );

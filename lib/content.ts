@@ -321,6 +321,8 @@ export const offTheClock = {
   heading: "Off the clock",
   body: "I also take photos. Trips, long dinners with friends, and New York after dark.",
   cta: "See my photos",
+  // Under the physics prints, once they drop.
+  hint: { fine: "Grab a print and toss it", touch: "Tap a print to flick it" },
 };
 
 // /life: quick and short.
