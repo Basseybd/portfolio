@@ -277,7 +277,7 @@ export const apps: App[] = [
 
 export const appsIntro = {
   heading: "Apps I’m making",
-  body: "Three iPhone apps I design and build on my own time. They’re in beta on TestFlight, Apple’s app for trying things early.",
+  body: "Three iPhone apps I build as a hobby. I’m redesigning them right now, so these screens show the older look. The betas are on TestFlight, Apple’s app for trying things early.",
   formHeading: "Not on the TestFlight yet?",
   formBody: "Send me your name and the email you use for your Apple account. I add people by hand, then Apple emails you the invite.",
   needs: "You need an iPhone on iOS 16.4 or later. Slather and Spritzy are for people 18 and over.",
@@ -331,6 +331,8 @@ export const life = {
     settings: "",
     alt: "Bassey at a restaurant table in a white shirt and red scarf, looking down at the camera in his hands",
   } satisfies Photo,
+  // The camera in his hands, as a share of that photo. His own photos open out of it.
+  lens: { x: 0.785, y: 0.455 },
   lead: "I write software for a living and take photos on the side.",
   body: "Mostly trips, long dinners with friends, and New York after dark, all on a Fujifilm X100VI. Here’s some of my favorite work.",
   booking: "Want photos like these? I take on a few portrait and event shoots around New York.",

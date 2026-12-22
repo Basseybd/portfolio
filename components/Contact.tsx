@@ -5,7 +5,7 @@ import { site } from "@/lib/content";
 
 export default function Contact() {
   return (
-    <section aria-labelledby="contact-title" className="brushed border-t border-white/60 text-ink">
+    <section aria-labelledby="contact-title" className="brushed text-ink">
       <div id="contact" className="page grid gap-8 py-16 sm:py-24 lg:gap-y-14 lg:grid-cols-12 lg:gap-x-12">
         <div className="lg:col-span-5">
           <h2

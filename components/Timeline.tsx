@@ -90,7 +90,7 @@ export default function Timeline({ items }: { items: Milestone[] }) {
       id="experience"
       aria-labelledby="experience-title"
       data-pinned={pinned}
-      className="group/tl on-dark relative bg-graphite text-rice"
+      className="dissolve group/tl on-dark relative bg-graphite text-rice"
     >
       <div className="group-data-[pinned=true]/tl:sticky group-data-[pinned=true]/tl:top-0 group-data-[pinned=true]/tl:flex group-data-[pinned=true]/tl:h-screen group-data-[pinned=true]/tl:flex-col group-data-[pinned=true]/tl:overflow-hidden">
         <div className="page pt-24 sm:pt-32 group-data-[pinned=true]/tl:pt-28">

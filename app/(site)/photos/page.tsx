@@ -39,7 +39,6 @@ export default function PhotosPage() {
           </p>
         </div>
       </header>
-      <div aria-hidden className="chrome mt-12 h-[2px] w-full" />
       <PhotoArchive photos={photos} />
     </div>
   );

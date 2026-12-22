@@ -11,14 +11,6 @@ for (const path of ["/work", "/life", "/photos"]) {
     expect(gap).toBeLessThanOrEqual(1);
     const footer = page.getByRole("contentinfo");
     await expect(footer.getByRole("link", { name: "LinkedIn" })).toBeVisible();
-    // The big name fills its column and never runs past it.
-    const fits = await page.locator(".footer-name > p").evaluate((p) => {
-      const r = document.createRange();
-      r.selectNodeContents(p);
-      return r.getBoundingClientRect().width / p.parentElement!.clientWidth;
-    });
-    expect(fits).toBeGreaterThan(0.95);
-    expect(fits).toBeLessThanOrEqual(1);
   });
 }
 

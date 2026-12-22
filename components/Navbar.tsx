@@ -108,7 +108,7 @@ export default function Navbar() {
 
       <div
         aria-hidden
-        className={`chrome h-px w-full transition-opacity duration-300 ${scrolled || open ? "opacity-100" : "opacity-0"}`}
+        className={`h-px w-full bg-rule transition-opacity duration-300 ${scrolled || open ? "opacity-100" : "opacity-0"}`}
       />
 
       {open && (

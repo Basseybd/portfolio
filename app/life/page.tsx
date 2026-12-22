@@ -75,7 +75,6 @@ export default function LifePage() {
           <h1 className="font-display text-[clamp(3.1rem,9vw,5.2rem)] font-medium leading-[0.98] tracking-[-0.025em]">
             <CutIn lines={[life.hello]} />
           </h1>
-          <div aria-hidden className="chrome mt-7 h-[2px] w-24" />
           <p className="mt-6 max-w-[30rem] text-[1.1875rem] leading-relaxed text-rice">{life.lead}</p>
           <p className="mt-3 max-w-[30rem] text-[1.0625rem] leading-relaxed text-silver">{life.body}</p>
           <div className="mt-8">
@@ -129,7 +128,7 @@ export default function LifePage() {
             <LifeFeed photos={featured} seeAll={seeAll} />
           </div>
           <div className="life-stack">
-            <PhotoStack photos={featured} seeAll={seeAll} />
+            <PhotoStack photos={featured} seeAll={seeAll} lens={life.lens} />
           </div>
           <div className="life-deck-alt lg:py-24">
             <PrintDeck photos={featured} />
@@ -140,9 +139,6 @@ export default function LifePage() {
       <Closet />
       </main>
 
-      <div className="page">
-        <div aria-hidden className="h-px bg-graphite-rule" />
-      </div>
       <Footer />
     </div>
   );
