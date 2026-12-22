@@ -12,7 +12,7 @@ export default function Hero() {
       className="flex flex-col-reverse md:grid md:grid-cols-[minmax(0,1fr)_min(58vw,max(34rem,calc(100svh-4rem)))] md:items-stretch"
     >
       {/* Same left gutter as .page, wide screens included. */}
-      <div className="page flex flex-col justify-center pt-6 md:mx-0 md:max-w-none md:py-12 md:pl-[2rem] lg:pl-[max(3rem,calc((100vw-84rem)/2+3rem))] md:pr-8 lg:pr-10">
+      <div className="page flex flex-col justify-center pt-5 md:mx-0 md:max-w-none md:py-12 md:pl-[2rem] lg:pl-[max(3rem,calc((100vw-84rem)/2+3rem))] md:pr-8 lg:pr-10">
         <h1
           id="hero-name"
           className="whitespace-nowrap font-display text-[clamp(3.1rem,15.2vw,7rem)] font-medium leading-[0.98] tracking-[-0.03em] md:text-[clamp(4.6rem,9vw,9rem)] md:leading-[0.9] max-md:[&>span]:inline"
@@ -20,7 +20,7 @@ export default function Hero() {
           <CutIn lines={["Bassey", "Duke"]} />
         </h1>
 
-        <p className="mt-4 max-w-[21ch] font-display text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.22] md:mt-10">
+        <p className="mt-6 max-w-[21ch] font-display text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.22] md:mt-10">
           I build AI features people actually use, and the systems that keep
           them running.
         </p>
@@ -30,15 +30,15 @@ export default function Hero() {
           side, based in New York.
         </p>
 
-        <div className="mt-6 flex flex-wrap gap-3 md:mt-9">
-          <a href="#contact" className="btn-chrome px-6 py-3.5 text-[1rem] font-medium">
+        <div className="mt-5 flex flex-wrap gap-3 md:mt-9">
+          <a href="#contact" className="btn-chrome px-6 py-3.5 md:max-lg:px-4 text-[1rem] font-medium">
             Get in touch
           </a>
           <a
             href={site.resume}
             target="_blank"
             rel="noopener noreferrer"
-            className="border border-ink/80 px-6 py-3.5 text-[1rem] font-medium transition-colors duration-200 hover:bg-ink hover:text-paper"
+            className="border border-ink/80 px-6 py-3.5 md:max-lg:px-4 text-[1rem] font-medium transition-colors duration-200 hover:bg-ink hover:text-paper"
           >
             View résumé
           </a>

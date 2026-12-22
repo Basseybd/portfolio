@@ -36,7 +36,17 @@ export default function SelectedWork() {
     // Closing a row above would pull the tapped one out from under the thumb. Hold it still.
     const shift = els[was.at].getBoundingClientRect().top - was.tops[was.at];
     if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: "instant" });
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (open !== null) {
+      // If the text it opened runs off the screen, move just enough to show it, and never
+      // so far that the title goes under the menu bar or the panel.
+      const r = els[open].getBoundingClientRect();
+      const title = els[open].querySelector("button");
+      const clear = title ? parseFloat(getComputedStyle(title).scrollMarginTop) : 0;
+      const by = Math.min(r.bottom + 16 - window.innerHeight, r.top - clear);
+      if (by > 1) window.scrollBy({ top: by, behavior: still ? "instant" : "smooth" });
+    }
+    if (still) return;
     els.forEach((el, i) => {
       const d = was.tops[i] - el.getBoundingClientRect().top;
       if (Math.abs(d) > 1) {
@@ -67,7 +77,7 @@ export default function SelectedWork() {
             Recent work at Capital One, shared without internal details. Each
             entry says exactly what my part was.
           </p>
-          <div className="sticky top-16 z-10 -mx-1 mt-6 bg-ground px-1 pb-1 pt-3 lg:static lg:mx-0 lg:mt-10 lg:p-0">
+          <div className="sticky top-16 z-10 -mx-1 mt-6 bg-ground px-1 pb-3 pt-3 [@media(max-height:500px)]:static lg:static lg:mx-0 lg:mt-10 lg:p-0">
             <div className="chrome-bezel p-[3px]">
               <WorkPixels
                 picture={shown.picture}
@@ -80,7 +90,7 @@ export default function SelectedWork() {
         <ul
           ref={list}
           onPointerLeave={() => setHover(null)}
-          className="mt-3 [overflow-anchor:none] lg:col-span-6 lg:col-start-7 lg:mt-1"
+          className="mt-1 [overflow-anchor:none] lg:col-span-6 lg:col-start-7 lg:mt-1"
         >
           {selectedWork.map((w, i) => {
             const on = open === i;
@@ -93,7 +103,7 @@ export default function SelectedWork() {
                     aria-controls={`work-${i}`}
                     onClick={() => toggle(i)}
                     onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
-                    className="group flex w-full items-start justify-between gap-6 py-6 text-left lg:py-7"
+                    className="work-row group flex w-full items-start justify-between gap-6 py-6 text-left lg:py-7"
                   >
                     <span>
                       <span className="block text-balance font-display text-[1.65rem] font-medium leading-[1.15] tracking-[-0.01em] sm:text-[2.1rem]">

@@ -21,7 +21,7 @@ export default function Apps() {
         </div>
 
         {/* Phones swipe through them sideways; wide screens get a stepped row. */}
-        <ul className="apps-row mt-10 md:mt-16">
+        <ul tabIndex={0} aria-label="iPhone apps" className="apps-row mt-10 md:mt-16">
           {apps.map((a) => (
             <li key={a.slug}>
               <div className="chrome-bezel overflow-hidden rounded-[2.2rem] p-[4px] md:rounded-[2.4rem] md:p-[5px]">

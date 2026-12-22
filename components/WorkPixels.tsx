@@ -31,7 +31,8 @@ const pictures: Record<WorkPicture, Picture> = {
       c.strokeStyle = shade(0.75);
       c.lineWidth = 1.6;
       c.beginPath();
-      c.roundRect(4, 5, 32, 24, 4);
+      if (c.roundRect) c.roundRect(4, 5, 32, 24, 4);
+      else c.rect(4, 5, 32, 24); // iOS 15
       c.stroke();
       c.fillStyle = shade(0.75);
       c.beginPath();
@@ -200,7 +201,7 @@ export default function WorkPixels({ picture, className }: { picture: WorkPictur
     const ctx = canvas?.getContext("2d");
     const tiny = document.createElement("canvas");
     const tctx = tiny.getContext("2d", { willReadFrequently: true });
-    if (!canvas || !ctx || !tctx || typeof tctx.roundRect !== "function") return;
+    if (!canvas || !ctx || !tctx) return;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let still = motion.matches;

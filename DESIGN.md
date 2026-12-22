@@ -73,7 +73,7 @@ Never green UI. Never the old cream, terracotta, or burnt orange.
 - WebGL must fall back gracefully (show a CSS chrome sheen or the image).
 - The photo viewer pinches, double taps and drags like a phone's own.
 - Interrupted motion carries on from where it is, never restarts.
-- Images come from `public/photos/{slug}-{640|1200|2400}.webp` via
+- Images come from `public/photos/{slug}-{640|1200|1620|2400}.webp` via
   `photoSrc` / `photoSrcSet` in `lib/content.ts`. Always set width and height.
 - No eyebrows or kickers above headings, no 01 / 02 numbering unless the
   content really is a sequence, no unicode arrows or emoji as icons (draw SVG).

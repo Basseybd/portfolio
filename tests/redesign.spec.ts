@@ -15,12 +15,40 @@ test.describe("selected work", () => {
     await expect(work.locator("button[aria-expanded=true]")).toHaveCount(1);
     await expect(work.getByText("I tracked down why and fixed it.")).toBeVisible();
     await expect(work.locator("canvas")).toHaveAttribute("data-picture", "lock");
-    // The row that was tapped stays under the finger while the one above it closes.
-    await page.waitForTimeout(700);
-    expect(Math.abs((await top()) - was)).toBeLessThan(3);
+    // The row that was tapped never drops away while the one above it closes. It only
+    // moves up when its text needs the room, and then all of it shows.
+    await page.waitForTimeout(900);
+    expect(await top()).toBeLessThan(was + 3);
+    await expect(work.getByText("I tracked down why and fixed it.")).toBeInViewport({ ratio: 1 });
 
     await row("Sign-in reliability").click();
     await expect(work.locator("button[aria-expanded=true]")).toHaveCount(0);
+  });
+
+  test("the last row shows its text when it opens, below the panel", async ({ page }) => {
+    await page.goto("/work", { waitUntil: "networkidle" });
+    const row = page.locator("#work").getByRole("button", { name: "React upgrade" });
+    await row.evaluate((e) => window.scrollBy({ top: e.getBoundingClientRect().bottom - window.innerHeight + 10, behavior: "instant" }));
+    await row.click();
+    await page.waitForTimeout(1200);
+    await expect(page.getByText("Ran the big refactors")).toBeInViewport({ ratio: 1 });
+    await expect(row).toBeInViewport({ ratio: 1 });
+  });
+
+  test("tabbing back up never leaves a row hidden", async ({ page }) => {
+    await page.goto("/work", { waitUntil: "networkidle" });
+    const rows = page.locator("#work li button");
+    await rows.last().focus();
+    for (let i = (await rows.count()) - 2; i >= 0; i--) {
+      await page.keyboard.press("Shift+Tab");
+      await page.waitForTimeout(500);
+      const seen = await rows.nth(i).evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        const hit = (y: number) => b.contains(document.elementFromPoint(r.left + 30, y));
+        return document.activeElement === b && hit(r.top + 4) && hit(r.bottom - 4);
+      });
+      expect(seen, `row ${i}`).toBe(true);
+    }
   });
 
   test("the pixel panel draws, and holds still under reduced motion", async ({ browser }) => {
@@ -77,6 +105,17 @@ for (const width of [390, 768, 1440]) {
     }
   });
 }
+
+test("a 3x phone never downloads the 2400 files for the grid", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones only");
+  await page.goto("/photos", { waitUntil: "networkidle" });
+  const files = await page.locator(".photo-grid img").evaluateAll(async (imgs) => {
+    for (const i of imgs as HTMLImageElement[]) i.loading = "eager";
+    await Promise.all((imgs as HTMLImageElement[]).map((i) => i.decode().catch(() => undefined)));
+    return (imgs as HTMLImageElement[]).map((i) => i.currentSrc);
+  });
+  expect(files.filter((f) => f.includes("-2400"))).toEqual([]);
+});
 
 test.describe("zoom in the photo viewer", () => {
   const scale = (page: Page) =>
@@ -145,6 +184,50 @@ test.describe("zoom in the photo viewer", () => {
     for (let i = 1; i <= 8; i++) await send(s, "touchMove", [[195, 300 + i * 25]]);
     await send(s, "touchEnd", []);
     await expect.poll(() => slug(page)).toBe(null);
+  });
+
+  test("a finger that lands mid-slide picks the photo up where it is", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "touch only");
+    await open(page);
+    const s = await page.context().newCDPSession(page);
+    const x = () => page.locator("dialog img[draggable=false]").evaluate((i) => new DOMMatrixReadOnly(getComputedStyle(i).transform).e);
+    await page.locator("dialog").getByRole("button", { name: "Next" }).last().click();
+    await page.waitForTimeout(60);
+    await send(s, "touchStart", [[250, 400]]);
+    const at = await x();
+    await send(s, "touchMove", [[230, 400]]);
+    await send(s, "touchMove", [[210, 400]]);
+    await page.waitForTimeout(60); // moves arrive on the next frame
+    expect(Math.abs((await x()) - (at - 40))).toBeLessThan(4);
+    await send(s, "touchEnd", []);
+    await page.waitForTimeout(700);
+    expect(await scale(page)).toBe(1);
+  });
+
+  test("zooming from the Next button keeps the keys working", async ({ page, isMobile }) => {
+    test.skip(isMobile, "keyboard only");
+    await open(page);
+    await page.locator("dialog").getByRole("button", { name: "Next" }).first().focus();
+    await page.keyboard.press("+");
+    await page.waitForTimeout(450);
+    await page.keyboard.press("-");
+    await page.waitForTimeout(450);
+    expect(await scale(page)).toBe(1);
+  });
+
+  test("turning the phone keeps a zoomed photo on screen", async ({ page, isMobile }) => {
+    test.skip(isMobile, "resizes the window");
+    await open(page);
+    await page.mouse.dblclick(560, 300);
+    await page.waitForTimeout(450);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(300);
+    const r = await page.locator("dialog img[draggable=false]").evaluate((i) => {
+      const b = i.getBoundingClientRect();
+      return { top: b.top, bottom: b.bottom, h: window.innerHeight };
+    });
+    expect(r.top).toBeLessThan(120);
+    expect(r.bottom).toBeGreaterThan(200);
   });
 
   test("plus, minus, a double click and closing", async ({ page, isMobile }) => {

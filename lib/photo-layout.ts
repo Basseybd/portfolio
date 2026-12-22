@@ -5,14 +5,17 @@ type Spot = { span: number; rows: number; at?: number };
 export type Frame = { phone: number; mid: Spot; wide: Spot };
 
 // Wide screens. Seven is one big frame beside six small ones, five is one beside
-// four, and the rest are plain rows of that many.
+// four, and the rest are plain rows of that many. A long set opens and closes on a
+// seven: the strongest frame gets the most room, and the dark ones at the end the least.
+function rows(n: number): number[] {
+  if (n <= 5) return n > 0 ? [n] : [];
+  return [3, ...rows(n - 3)];
+}
 function wideBlocks(n: number): number[] {
-  if (n <= 0) return [];
-  if (n <= 5) return [n];
-  const left = n - 7;
-  if (left < 0 || left === 1 || left === 2) return [3, ...wideBlocks(n - 3)];
-  const after = left - 3;
-  return after === 0 || after > 2 ? [7, 3, ...wideBlocks(after)] : [7, ...wideBlocks(left)];
+  if (n === 7) return [7];
+  if (n < 10) return rows(n);
+  const middle = n - 14;
+  return middle === 0 || middle > 2 ? [7, ...rows(middle), 7] : [7, ...rows(n - 7)];
 }
 
 // Phones and tablets: one big frame and a pair, over and over. A leftover one

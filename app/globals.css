@@ -198,6 +198,17 @@ body:has(.life-page) {
   background-color: #17181a;
 }
 
+/* Selected work rows scroll under the menu bar, and on phones under the pixel panel
+   too. Keep a focused row clear of both. */
+.work-row {
+  scroll-margin-top: 5.5rem;
+}
+@media (max-width: 1023px) and (min-height: 501px) {
+  .work-row {
+    scroll-margin-top: calc(5.75rem + clamp(9rem, 24svh, 13rem));
+  }
+}
+
 /* The apps on /work: a sideways swipe on phones, a stepped row on wide screens. */
 .apps-row {
   display: flex;

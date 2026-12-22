@@ -87,10 +87,11 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
   const drag = useRef<{ x: number; y: number; t: number; axis: "x" | "y" | null; dx: number; dy: number } | null>(null);
   const dragged = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const zoom = useRef<View>(HOME); // where the photo is heading, or resting
   const glide = useRef<Animation | null>(null); // the photo easing to `zoom`
   const fingers = useRef(new Map<number, { x: number; y: number }>());
-  const pinch = useRef<{ dist: number; x: number; y: number; from: View } | null>(null);
+  const pinch = useRef<{ dist: number; x: number; y: number; atX: number; atY: number; from: View } | null>(null);
   const pan = useRef<{ x: number; y: number; from: View; t: number; vx: number; vy: number } | null>(null);
   const tap = useRef<{ x: number; y: number; t: number } | null>(null);
   const pressed = useRef<{ x: number; y: number; t: number } | null>(null);
@@ -185,8 +186,11 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
   const markZoom = () => {
     const dlg = ref.current;
     if (!dlg) return;
-    if (zoom.current.s > 1.01) dlg.dataset.zoomed = "";
-    else delete dlg.dataset.zoomed;
+    if (zoom.current.s > 1.01) {
+      // Next, Previous and the caption step aside while zoomed, so don't leave focus on one of them.
+      if (!("zoomed" in dlg.dataset) && dlg.contains(document.activeElement)) closeButton.current?.focus();
+      dlg.dataset.zoomed = "";
+    } else delete dlg.dataset.zoomed;
   };
   const resetZoom = () => {
     zoom.current = HOME;
@@ -268,7 +272,15 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       } else setView(inside({ s: z.s, x: z.x - e.deltaX, y: z.y - e.deltaY }));
     };
     box.addEventListener("wheel", onWheel, { passive: false });
-    return () => box.removeEventListener("wheel", onWheel);
+    // Turning the phone changes the edges, so bring a zoomed photo back inside them.
+    const turned = new ResizeObserver(() => {
+      if (zoom.current.s > 1.01 && !pinch.current) setView(inside(zoom.current));
+    });
+    turned.observe(box);
+    return () => {
+      box.removeEventListener("wheel", onWheel);
+      turned.disconnect();
+    };
     // Everything it reads lives in refs; the stage mounts and unmounts with `open`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -364,19 +376,26 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     dir.current = 0;
     if (reduce.current) return;
     const shift = Math.min(240, img.getBoundingClientRect().width * 0.35);
-    img.animate(
-      [
-        { opacity: 0, transform: `translate3d(${d * shift}px, 0, 0) scale(0.98)`, filter: "blur(6px)" },
-        { opacity: 1, transform: "none", filter: "blur(0px)" },
-      ],
-      { duration: SLIDE_MS, delay: 40, easing: OUT, fill: "backwards" },
-    );
+    const timing: KeyframeAnimationOptions = { duration: SLIDE_MS, delay: 40, easing: OUT, fill: "backwards" };
+    img.animate([{ opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)" }], timing);
+    // The move is a glide, so a finger that lands mid-slide picks the photo up where it is.
+    const slide = img.animate([{ transform: `translate3d(${d * shift}px, 0, 0) scale(0.98)` }, { transform: "none" }], timing);
+    glide.current = slide;
+    slide.onfinish = () => {
+      if (glide.current === slide) glide.current = null;
+    };
   }, [slug]);
 
   // Fingers. One at 1x: sideways changes photos, down closes. Two: pinch. One
   // while zoomed (or the mouse): pan. Two quick taps: zoom to that spot and back.
   const startPan = (x: number, y: number) => {
     pan.current = { x, y, from: zoom.current, t: performance.now(), vx: 0, vy: 0 };
+  };
+  const startPinch = () => {
+    const [a, b] = Array.from(fingers.current.values());
+    const x = (a.x + b.x) / 2;
+    const y = (a.y + b.y) / 2;
+    pinch.current = { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x, y, atX: x, atY: y, from: zoom.current };
   };
   const unswipe = () => {
     glideTo(HOME);
@@ -406,8 +425,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       }
       drag.current = pan.current = tap.current = null;
       dragged.current = true;
-      const [a, b] = Array.from(fingers.current.values());
-      pinch.current = { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, from: zoom.current };
+      startPinch();
       if (shot.current) shot.current.sizes = "2400px";
     } else if (fingers.current.size === 1) {
       if (zoom.current.s > 1.01) startPan(e.clientX, e.clientY);
@@ -439,7 +457,9 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       // Past either end it gives a little, then settles back on release.
       if (s < 1) s = 1 - (1 - s) * 0.4;
       if (s > MAX_ZOOM) s = MAX_ZOOM + (s - MAX_ZOOM) * 0.2;
-      setView(around(p.from, s, p.x, p.y, (a.x + b.x) / 2, (a.y + b.y) / 2));
+      p.atX = (a.x + b.x) / 2;
+      p.atY = (a.y + b.y) / 2;
+      setView(around(p.from, s, p.x, p.y, p.atX, p.atY));
       return;
     }
     if (pan.current) {
@@ -471,12 +491,14 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     const now = performance.now();
 
     if (pinch.current) {
-      if (fingers.current.size >= 2) return;
+      if (fingers.current.size >= 2) return startPinch(); // a third finger left: measure from the two that stayed
+      const { atX, atY } = pinch.current;
       pinch.current = null;
       const rest = Array.from(fingers.current.values())[0];
       // One finger stays down: carry on as a pan, unless the photo is back at its own size.
       if (rest && zoom.current.s > 1.01) return startPan(rest.x, rest.y);
-      return glideTo(inside(zoom.current));
+      const z = zoom.current;
+      return glideTo(inside(z.s > MAX_ZOOM ? around(z, MAX_ZOOM, atX, atY) : z));
     }
 
     // Two quick taps in the same place.
@@ -570,6 +592,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
               / {photos.length}
             </span>
             <button
+              ref={closeButton}
               type="button"
               onClick={close}
               className="pointer-events-auto -mr-2 min-h-11 px-3 py-2 text-[0.95rem] font-medium text-rice transition-colors duration-200 hover:text-chrome-light group-data-[zoomed]/lb:bg-graphite"
