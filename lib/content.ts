@@ -350,6 +350,19 @@ export const life = {
   otlCta: "See what’s next",
   // Swap for OTL's own domain once it has one.
   otlHref: "https://otl-kappa.vercel.app",
+  closet: "I’m clearing out my closet, too.",
+  closetCta: "Shop my clothes",
+};
+
+// Shops where he sells his own clothes, listed at the end of /life. basseyduke.io/shop lands there.
+export const closet = {
+  title: "Shop my closet",
+  body: "Clothes I’ve worn and loved that need a new home. Menswear, mostly M to L. Pick the app you already use.",
+  shops: [
+    { name: "Depop", handle: "@basseysarchive", href: "https://www.depop.com/basseysarchive/" },
+    { name: "Vinted", handle: "@basseysarchive", href: "https://www.vinted.com/member/3225414441" },
+    { name: "Poshmark", handle: "@basseybd", href: "https://poshmark.com/closet/basseybd" },
+  ],
 };
 
 export const photoCategories = ["Travel", "Nights out", "Portraits", "City"] as const;

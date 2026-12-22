@@ -45,6 +45,7 @@ const nextConfig = {
     return [
       { source: "/apps", destination: "/work#apps", permanent: false },
       { source: "/testflight", destination: "/work#testflight", permanent: false },
+      { source: "/shop", destination: "/life#closet", permanent: false },
     ];
   },
   async headers() {
