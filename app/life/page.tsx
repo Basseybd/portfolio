@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Closet from "@/components/Closet";
 import CutIn from "@/components/CutIn";
 import Footer, { footerLinks } from "@/components/Footer";
 import LifeFeed from "@/components/LifeFeed";
@@ -68,7 +69,8 @@ export default function LifePage() {
 
       {/* Bio on the left, pinned on wide screens; the favorites stack up on the right as you scroll.
           Phones get the bio first, then the photos as a plain feed. */}
-      <main id="main" className="page grid pb-24 pt-8 sm:pt-12 lg:grid-cols-12 lg:gap-x-12 lg:pb-0 lg:pt-0">
+      <main id="main" className="page pb-24 pt-8 sm:pt-12 lg:pb-0 lg:pt-0">
+      <div className="grid lg:grid-cols-12 lg:gap-x-12">
         <div className="lg:sticky lg:top-16 lg:col-span-5 lg:flex lg:h-[calc(100svh-4rem)] lg:flex-col lg:justify-center lg:self-start lg:py-16">
           <h1 className="font-display text-[clamp(3.1rem,9vw,5.2rem)] font-medium leading-[0.98] tracking-[-0.025em]">
             <CutIn lines={[life.hello]} />
@@ -109,6 +111,13 @@ export default function LifePage() {
             </a>
             .
           </p>
+          <p className="mt-3 max-w-[30rem] text-[0.975rem] leading-relaxed text-silver">
+            {life.closet}{" "}
+            <a href="#closet" className="link whitespace-nowrap text-rice decoration-rice/50 hover:decoration-rice">
+              {life.closetCta}
+            </a>
+            .
+          </p>
           </div>
           {/* Wide, tall-enough screens: the footer lives here, pinned with the bio, so the links
               stay in reach while the photos change. Phones and short laptops get the footer at the end. */}
@@ -140,6 +149,9 @@ export default function LifePage() {
             <PrintDeck photos={featured} />
           </div>
         </div>
+      </div>
+      {/* Outside the grid, so the pinned bio lets go before it. */}
+      <Closet />
       </main>
 
       {/* Shown only where the pinned row above isn't, so it never appears twice. */}
