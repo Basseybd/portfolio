@@ -503,9 +503,9 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       pinch.current = null;
       const rest = Array.from(fingers.current.values())[0];
       // One finger stays down: carry on as a pan, unless the photo is back at its own size.
-      if (rest && zoom.current.s > 1.01) return startPan(rest.x, rest.y);
       const z = zoom.current;
       if (z.s < 1.1) return glideTo(HOME); // barely a pinch
+      if (rest) return startPan(rest.x, rest.y);
       return glideTo(inside(z.s > MAX_ZOOM ? around(z, MAX_ZOOM, atX, atY) : z));
     }
 
