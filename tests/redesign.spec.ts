@@ -204,6 +204,43 @@ test.describe("zoom in the photo viewer", () => {
     expect(await scale(page)).toBe(1);
   });
 
+  test("fast swipes each count, and a pinch mid-slide never jumps", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "touch only");
+    await open(page);
+    const s = await page.context().newCDPSession(page);
+    const count = () => page.locator("dialog .label .cut-word").first().innerText().then(Number);
+    const swipe = async (dx: number, dy: number) => {
+      await send(s, "touchStart", [[250, 350]]);
+      for (let i = 1; i <= 5; i++) await send(s, "touchMove", [[250 + (dx * i) / 5, 350 + (dy * i) / 5]]);
+      await send(s, "touchEnd", []);
+    };
+    const start = await count();
+    await swipe(-100, 0);
+    await page.waitForTimeout(40);
+    await swipe(-100, 0);
+    await page.waitForTimeout(40);
+    await swipe(-2, 0); // a stray touch changes nothing
+    await page.waitForTimeout(700);
+    expect(await count()).toBe(start + 2);
+
+    const x = () => page.locator("dialog img[draggable=false]").evaluate((i) => new DOMMatrixReadOnly(getComputedStyle(i).transform).e);
+    await page.locator("dialog").getByRole("button", { name: "Next" }).last().click();
+    await page.waitForTimeout(60);
+    await send(s, "touchStart", [[180, 400]]);
+    await send(s, "touchStart", [[180, 400], [210, 400]]);
+    const at = await x();
+    await send(s, "touchMove", [[179, 400], [211, 400]]);
+    await page.waitForTimeout(60);
+    expect(Math.abs((await x()) - at)).toBeLessThan(12);
+    await send(s, "touchEnd", []);
+    await page.waitForTimeout(700);
+
+    await page.locator("dialog").getByRole("button", { name: "Next" }).last().click();
+    await page.waitForTimeout(40);
+    await swipe(0, 200); // down still means close
+    await expect.poll(() => slug(page)).toBe(null);
+  });
+
   test("zooming from the Next button keeps the keys working", async ({ page, isMobile }) => {
     test.skip(isMobile, "keyboard only");
     await open(page);

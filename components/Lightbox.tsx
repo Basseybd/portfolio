@@ -84,7 +84,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
   const closing = useRef(false);
   const dir = useRef(0); // the way the last step went: 1 next, -1 previous
   const hidden = useRef<HTMLImageElement | null>(null); // thumbnail hidden under a flight
-  const drag = useRef<{ x: number; y: number; t: number; axis: "x" | "y" | null; dx: number; dy: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; t: number; axis: "x" | "y" | null; dx: number; dy: number; from: View } | null>(null);
   const dragged = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -200,14 +200,20 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     pinch.current = pan.current = tap.current = pressed.current = drag.current = null;
     markZoom();
   };
+  // Where the photo is on screen right now, glides and swipes included.
+  const seen = (): View => {
+    if (!shot.current) return HOME;
+    const m = new DOMMatrixReadOnly(getComputedStyle(shot.current).transform);
+    return { s: m.a, x: m.e, y: m.f };
+  };
   // Freeze the photo wherever a glide has got to, so the next move starts from there.
   const holdStill = () => {
     const img = shot.current;
     if (!img || !glide.current) return;
-    const m = new DOMMatrixReadOnly(getComputedStyle(img).transform);
+    const at = seen();
     glide.current.cancel();
     glide.current = null;
-    zoom.current = { s: m.a, x: m.e, y: m.f };
+    zoom.current = at;
     img.style.transform = css(zoom.current);
   };
   const setView = (v: View) => {
@@ -418,7 +424,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     if (fingers.current.size === 2) {
       // A swipe that turns into a pinch starts the pinch from where the swipe had the photo.
       const d = drag.current;
-      if (d?.axis === "x") zoom.current = { s: 1, x: d.dx, y: 0 };
+      if (d) zoom.current = seen();
       if (d?.axis === "y") {
         if (veil.current) veil.current.style.opacity = "";
         parts().forEach((p) => (p.style.opacity = ""));
@@ -431,9 +437,10 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       if (zoom.current.s > 1.01) startPan(e.clientX, e.clientY);
       else {
         // Caught on its way back from a swipe: pick it up where it is.
-        const z = zoom.current;
+        // The leftover offset only draws the photo; what the swipe means is up to the finger.
+        const from = zoom.current;
         zoom.current = HOME;
-        drag.current = { x: e.clientX - z.x, y: e.clientY - z.y, t: performance.now(), axis: null, dx: 0, dy: 0 };
+        drag.current = { x: e.clientX, y: e.clientY, t: performance.now(), axis: null, dx: 0, dy: 0, from };
       }
     }
   };
@@ -475,11 +482,11 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     d.dx = e.clientX - d.x;
     d.dy = e.clientY - d.y;
     if (!d.axis && Math.hypot(d.dx, d.dy) > 8) d.axis = Math.abs(d.dx) > Math.abs(d.dy) ? "x" : "y";
-    if (d.axis === "x") img.style.transform = `translate3d(${d.dx}px, 0, 0)`;
+    if (d.axis === "x") img.style.transform = css({ ...d.from, x: d.from.x + d.dx });
     if (d.axis === "y") {
       const down = Math.max(0, d.dy);
       const k = Math.min(1, down / window.innerHeight);
-      img.style.transform = `translate3d(${d.dx * 0.6}px, ${down}px, 0) scale(${1 - k * 0.35})`;
+      img.style.transform = css({ s: d.from.s * (1 - k * 0.35), x: d.from.x + d.dx * 0.6, y: d.from.y + down });
       if (veil.current) veil.current.style.opacity = String(Math.max(0, 1 - k * 1.6));
       parts().forEach((p) => (p.style.opacity = String(Math.max(0, 1 - k * 4))));
     }
@@ -498,6 +505,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       // One finger stays down: carry on as a pan, unless the photo is back at its own size.
       if (rest && zoom.current.s > 1.01) return startPan(rest.x, rest.y);
       const z = zoom.current;
+      if (z.s < 1.1) return glideTo(HOME); // barely a pinch
       return glideTo(inside(z.s > MAX_ZOOM ? around(z, MAX_ZOOM, atX, atY) : z));
     }
 

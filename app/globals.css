@@ -205,7 +205,7 @@ body:has(.life-page) {
 }
 @media (max-width: 1023px) and (min-height: 501px) {
   .work-row {
-    scroll-margin-top: calc(5.75rem + clamp(9rem, 24svh, 13rem));
+    scroll-margin-top: calc(6.25rem + clamp(9rem, 24svh, 13rem));
   }
 }
 
