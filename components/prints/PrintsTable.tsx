@@ -9,7 +9,7 @@ import type { ScenePrint } from "./PrintsScene";
 // first frame draws, and for everyone else, the still grid of prints
 // (children) stays as it is. Any failure falls back to the grid.
 
-const PrintsScene = dynamic(
+export const PrintsScene = dynamic(
   () =>
     import("./PrintsScene").catch(() => {
       // A chunk that fails to load (flaky network) renders nothing and reports.
@@ -23,7 +23,7 @@ function Fail({ onFail }: { onFail: () => void }) {
   return null;
 }
 
-class Boundary extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
+export class Boundary extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -36,7 +36,7 @@ class Boundary extends Component<{ onFail: () => void; children: ReactNode }, { 
   }
 }
 
-function canRun() {
+export function canRun() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if (conn?.saveData || /2g/.test(conn?.effectiveType ?? "")) return false;
