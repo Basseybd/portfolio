@@ -221,6 +221,16 @@ body:has(.life-page) {
     @apply font-mono text-[0.78rem] leading-[1.55];
     font-variant-numeric: tabular-nums;
   }
+  /* The name in the footer, sized to its own column so it runs gutter to gutter. */
+  .footer-name {
+    container-type: inline-size;
+  }
+  .footer-name > p {
+    font-size: 16.9cqw;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-left: -0.03em;
+  }
   .link {
     text-decoration-line: underline;
     text-decoration-thickness: 1px;
