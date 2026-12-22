@@ -14,11 +14,14 @@ import { photoSrc, photoSrcSet, type Photo } from "@/lib/content";
 // never takes it over; transforms and opacity only. While you scroll, the photo
 // drifts gently inside its frame and a hairline fills with your progress, so
 // every bit of scroll shows, but nothing ever rests halfway.
+// The first change is its own: the first print is him holding his camera, so the
+// view pushes in on it and the first photo he took opens out of it like a shutter.
 
 const PER = 0.3; // scroll per photo, in screen heights
 const HYS = 0.1; // dead zone either side of the halfway point, so a photo never flickers at a boundary
 const DRIFT = 5; // how far the photo drifts inside its frame as you scroll, in % of its height
 const STEP_MS = 1000; // one photo to the next
+const SHUTTER = 1.4; // the first change, out of his camera, takes this much longer
 const LEAD = 0.2; // how far the color band runs ahead of the photo
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -27,7 +30,9 @@ const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 
 
 type SeeAll = { href: string; label: string };
 
-export default function PhotoStack({ photos, seeAll }: { photos: Photo[]; seeAll?: SeeAll }) {
+type Lens = { x: number; y: number }; // where the camera sits in the first photo, 0 to 1
+
+export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; seeAll?: SeeAll; lens: Lens }) {
   const section = useRef<HTMLDivElement>(null);
   const pin = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLDivElement>(null);
@@ -104,12 +109,39 @@ export default function PhotoStack({ photos, seeAll }: { photos: Photo[]; seeAll
         card.style.visibility = show ? "visible" : "hidden";
         if (!show) continue;
         card.style.transform = `scale(${1 - out * 0.06})`;
+        if (i === 0) {
+          // Him, with the camera: push in on it. He fades at the end, since his print is wider than the next.
+          const [, win, shade] = Array.from(card.children) as HTMLElement[];
+          const inner = win.firstElementChild as HTMLElement;
+          const drift = -clamp(raw, 0, 0.5) * DRIFT * (1 - out);
+          card.style.transform = "none";
+          card.style.opacity = String(1 - clamp((out - 0.75) / 0.25, 0, 1));
+          inner.style.transformOrigin = `${lens.x * 100}% ${lens.y * 100}%`;
+          inner.style.transform = `translate3d(0, ${drift}%, 0) scale(${1.06 + out * 0.6})`;
+          shade.style.opacity = String(out * 0.55);
+          continue;
+        }
         const [band, win, shade] = Array.from(card.children) as HTMLElement[];
         const inner = win.firstElementChild as HTMLElement;
         band.style.transform = `translate3d(0, ${(1 - block) * 100}%, 0)`;
         win.style.transform = `translate3d(0, ${(1 - img) * 100}%, 0)`;
         // Drift: a little parallax that follows the scroll, inside the photo's own frame.
         const drift = -clamp(raw - i, -0.5, 0.5) * DRIFT;
+        if (i === 1) {
+          // The first photo he took: a circle that opens where the camera is.
+          const first = cards.current[0];
+          const w = card.offsetWidth;
+          const h = card.offsetHeight;
+          const x = w / 2 + (lens.x - 0.5) * (first?.offsetWidth ?? w);
+          const y = h / 2 + (lens.y - 0.5) * (first?.offsetHeight ?? h);
+          const far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+          const open = clamp((t - 0.08) / 0.92, 0, 1);
+          card.style.clipPath = t < 1 ? `circle(${open * far}px at ${x}px ${y}px)` : "none";
+          band.style.transform = win.style.transform = "none";
+          inner.style.transform = `translate3d(0, ${drift * open}%, 0) scale(${1.3 - open * 0.24})`;
+          shade.style.opacity = String(out * 0.6);
+          continue;
+        }
         inner.style.transform = `translate3d(0, ${-(1 - img) * 100 + drift}%, 0) scale(${1.14 - img * 0.08})`;
         shade.style.opacity = String(out * 0.6);
       }
@@ -141,7 +173,7 @@ export default function PhotoStack({ photos, seeAll }: { photos: Photo[]; seeAll
       from = pos;
       to = next;
       start = performance.now();
-      dur = STEP_MS * (0.75 + 0.25 * Math.min(Math.abs(to - from), 3));
+      dur = STEP_MS * (0.75 + 0.25 * Math.min(Math.abs(to - from), 3)) * (Math.max(from, to) <= 1 ? SHUTTER : 1);
       if (!raf) raf = requestAnimationFrame(draw);
     };
 
@@ -165,7 +197,7 @@ export default function PhotoStack({ photos, seeAll }: { photos: Photo[]; seeAll
       window.removeEventListener("resize", onScroll);
       cancelAnimationFrame(raf);
     };
-  }, [n]);
+  }, [n, lens.x, lens.y]);
 
   // Previous and Next scroll the page to that photo's stop, so scroll stays the only driver.
   const go = (i: number) => {

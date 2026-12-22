@@ -9,7 +9,8 @@ export default function OffTheClock() {
   const picks = PICKS.map((slug) => photos.find((p) => p.slug === slug)).filter((p): p is Photo => !!p);
   const lead = picks[0];
   return (
-    <section id="off-the-clock" aria-labelledby="otc-title" className="on-dark overflow-hidden bg-graphite text-rice">
+    <section id="off-the-clock" aria-labelledby="otc-title" className="dissolve on-dark relative bg-graphite text-rice">
+      <div className="overflow-hidden">
       <div className="page grid items-center gap-12 py-20 sm:py-24 lg:grid-cols-12 lg:gap-x-12">
         <div className="lg:col-span-5">
           <h2
@@ -18,7 +19,6 @@ export default function OffTheClock() {
           >
             {offTheClock.heading}
           </h2>
-          <div aria-hidden className="chrome mt-7 h-[2px] w-24" />
           <p className="mt-6 max-w-[28rem] text-[1.125rem] leading-relaxed text-silver">{offTheClock.body}</p>
           <WorldLink
             href="/life"
@@ -60,6 +60,7 @@ export default function OffTheClock() {
             ))}
           </WorldLink>
         </PrintsTable>
+      </div>
       </div>
     </section>
   );

@@ -18,13 +18,14 @@ const elsewhere = [
   { href: site.resume, label: "Résumé" },
 ];
 
-// The last thing on every page: where to go next, where else to find him, and his name
-// set as wide as the page. The page you're on glides back to its top instead of flooding.
+// The last thing on every page: where to go next and where else to find him.
+// The page you're on glides back to its top instead of flooding.
 export default function Footer() {
   const pathname = usePathname();
   const pageLink = "inline-flex min-h-11 items-center font-display text-[1.6rem] font-medium leading-none text-rice transition-colors duration-200 hover:text-silver sm:text-[1.9rem]";
   return (
-    <footer className="on-dark overflow-hidden bg-graphite text-silver">
+    <footer className="dissolve on-dark relative bg-graphite text-silver">
+      <div className="overflow-hidden">
       <div className="page pb-8 pt-14 sm:pt-20">
         <div className="flex flex-col gap-y-8 lg:flex-row lg:items-center lg:justify-between">
           <nav aria-label="Footer">
@@ -54,15 +55,10 @@ export default function Footer() {
             ))}
           </ul>
         </div>
-        <div aria-hidden className="chrome mt-10 h-px sm:mt-14" />
-        <div className="footer-name mt-6 sm:mt-8">
-          <p aria-hidden className="whitespace-nowrap font-display font-medium text-rice">
-            {site.name}
-          </p>
-        </div>
-        <p className="mt-6 text-[0.9rem]">
+        <p className="mt-10 text-[0.9rem] sm:mt-14">
           &copy; {new Date().getFullYear()} {site.name}
         </p>
+      </div>
       </div>
     </footer>
   );

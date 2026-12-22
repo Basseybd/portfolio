@@ -92,3 +92,24 @@ test("/life stack never rests halfway between two photos", async ({ page }, info
   );
   expect(shown).toBe(1);
 });
+
+test("/life opens the first photo out of the camera, then clears the portrait", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "phones get the feed");
+  await page.goto("/life", { waitUntil: "networkidle" });
+  const cards = page.locator(".life-stack button[aria-label^='View larger']");
+  await page.mouse.move(1000, 450);
+  await page.mouse.wheel(0, Math.round((page.viewportSize()?.height ?? 800) * 0.3));
+  await expect.poll(() => cards.nth(1).evaluate((c) => getComputedStyle(c).clipPath)).toContain("circle");
+  await expect.poll(() => cards.nth(1).evaluate((c) => getComputedStyle(c).clipPath), { timeout: 5000 }).toBe("none");
+  await expect(cards.nth(0)).toBeHidden();
+  await expect(cards.nth(1)).toBeVisible();
+});
+
+test("pages and sections part without chrome lines", async ({ page }) => {
+  for (const path of ["/work", "/life", "/photos"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    // The scroll progress on Experience and the header's edge stay.
+    expect(await page.locator("main .chrome:not(#experience .chrome), footer .chrome").count()).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+});

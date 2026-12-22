@@ -7,8 +7,9 @@ import { useReveal } from "@/components/useReveal";
 import { photoSrc, photoSrcSet, type Photo } from "@/lib/content";
 
 // The favorites on phones and tablets: a plain feed that scrolls like any page,
-// so the thumb never feels stuck. Each photo arrives behind a block in its own
-// color, the same reveal as /photos, and the feed ends on the full set.
+// so the thumb never feels stuck. His portrait comes first; the first photo he took
+// opens after it like a shutter. The rest arrive behind a block in their own color,
+// the same reveal as /photos, and the feed ends on the full set.
 
 type SeeAll = { href: string; label: string };
 
@@ -21,7 +22,7 @@ export default function LifeFeed({ photos, seeAll }: { photos: Photo[]; seeAll?:
     <>
       <ul ref={list} className="grid gap-y-12 sm:grid-cols-2 sm:gap-x-8">
         {photos.map((p, i) => (
-          <li key={p.slug}>
+          <li key={p.slug} className={i === 1 ? "rv-shutter" : undefined}>
             <figure>
               <button
                 type="button"

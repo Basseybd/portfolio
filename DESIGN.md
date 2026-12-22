@@ -20,7 +20,7 @@ in-app browser (iOS WebKit).
   and `/testflight`), a short Off the clock band that points to `/life`,
   contact with the orb. The pixel panel is this page's one authored moment.
 - `/life` Quick and short. Bio on the left (pinned on wide screens): "Hey, I'm Bassey.", links to `/photos` and @bassey.jpeg, a one-line "Book a shoot" and a line pointing to OTL. The first photo is him with his camera, captioned "That's me" (`life.me`), then the favorites in the order of `favorites` in `lib/content.ts`. Wide screens: a flat stack (`PhotoStack`) pinned beside the bio; scroll picks the photo and a timed wipe (a band in its accent color, then the photo) always finishes, the photo drifts a little with scroll and a hairline shows progress. Phones and tablets: a plain feed (`LifeFeed`) with color-block reveals, never pinned. Both end on "See all photos". Under them, "Shop my closet" (`Closet`, `closet` in `lib/content.ts`) lists his Depop, Vinted and Poshmark as hairline rows; `/shop` lands there. Tap a photo for the lightbox, which grows out of it. Reduced motion and no-JS on wide screens get the print deck instead.
-- Footer (`Footer`): the last thing on `/work`, `/life` and `/photos`, never pinned. Work, Life and Photos in the display face, the outside links, a chrome hairline, then his name set gutter to gutter (`.footer-name`, sized in container units).
+- Footer (`Footer`): the last thing on `/work`, `/life` and `/photos`, never pinned. Work, Life and Photos in the display face, the outside links, then a small copyright line. No big name (Bassey cut it).
 - `/photos` Full archive (all photos, filters, lightbox). Big and small frames in blocks that always fill the width; `lib/photo-layout.ts` picks the sizes from the count, so the viewing order never changes. `?c=` keeps the filter
   and `?p=` the open photo in the URL.
 
@@ -44,6 +44,10 @@ in-app browser (iOS WebKit).
 Chrome utilities in `app/globals.css`: `.chrome` (horizontal polished bar),
 `.chrome-v` (vertical), `.chrome-bezel` (frame), `.btn-chrome` (button),
 `.brushed` (aluminum panel).
+
+Chrome is for objects (bezels, buttons, the orb), never a line between sections.
+Where graphite meets a light section, `.dissolve` on the graphite one breaks the
+edge into fine pixels. Two sections of the same color part with space alone.
 
 Color comes only from the photos. Each photo has an `accent` in
 `lib/content.ts`, used for the Life flood (taken a little toward graphite).

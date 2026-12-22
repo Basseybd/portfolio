@@ -328,8 +328,6 @@ export default function GlyphPortrait({ src, alt }: Props) {
           className="absolute inset-0 h-full w-full cursor-crosshair"
         />
       </div>
-      <div aria-hidden className="chrome absolute inset-x-0 bottom-0 h-[2px] md:hidden" />
-      <div aria-hidden className="chrome-v absolute inset-y-0 left-0 hidden w-[2px] md:block" />
       <button
         type="button"
         onClick={toggle}

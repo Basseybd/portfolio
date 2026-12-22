@@ -101,7 +101,7 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
 
   return (
     <>
-      <div role="group" aria-label="Filter photos" className="mt-8 flex flex-wrap gap-2">
+      <div role="group" aria-label="Filter photos" className="mt-12 flex flex-wrap gap-2">
         {filters.map((f) => {
           const count = f === "All" ? photos.length : photos.filter((p) => p.category === f).length;
           const on = filter === f;
