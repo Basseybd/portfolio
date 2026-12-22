@@ -331,15 +331,15 @@ export const life = {
   // First print on the /life stack, captioned as him, so everything after reads as
   // his work. Not in `photos`, so it stays out of /photos and its count.
   me: {
-    slug: "2026-camera",
+    slug: "2026-camera-table",
     accent: "#9E1B1B",
-    width: 1600,
+    width: 1920,
     height: 2400,
     title: "That’s me",
     place: "",
     category: "Portraits",
     settings: "",
-    alt: "Bassey in a white shirt and red scarf, looking down at the camera in his hands",
+    alt: "Bassey at a restaurant table in a white shirt and red scarf, looking down at the camera in his hands",
   } satisfies Photo,
   lead: "I write software for a living and take photos on the side.",
   body: "Mostly trips, long dinners with friends, and New York after dark, all on a Fujifilm X100VI. Here’s some of my favorite work.",
