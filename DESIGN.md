@@ -24,6 +24,7 @@ in-app browser (iOS WebKit).
 - Footer (`Footer`): the last thing on `/work`, `/life` and `/photos`, never pinned. Work, Life and Photos in the display face, the outside links, then a small copyright line. No big name (Bassey cut it).
 - `/photos` Full archive (all photos, filters, lightbox). Big and small frames in blocks that always fill the width; `lib/photo-layout.ts` picks the sizes from the count, so the viewing order never changes. `?c=` keeps the filter
   and `?p=` the open photo in the URL.
+- Photo prints (`components/prints`): "Toss them on the table" on `/photos`, and the small pile in Off the clock on `/work`. No physics library: `paper.ts` is our own paper (each print is a 5 by 7 sheet of points that bends, catches air, rubs, stacks and drags what's under it), and `scene.ts` draws it with plain three.js. Prints are tossed low and easy from the near side or let go from above, and always land photo side up. The cursor ruffles them, a press grabs and throws, a double-click opens the photo. On touch: tap to flick, drag sideways or hold to grab, double-tap to open; swiping up or down still scrolls. Nothing draws once the prints are at rest, off screen, or in a hidden tab. Reduced motion, data saver and no WebGL 2 keep the photo grid.
 
 ## Tokens (tailwind.config.ts)
 

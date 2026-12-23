@@ -321,7 +321,7 @@ export const offTheClock = {
   body: "I also take photos. Trips, long dinners with friends, and New York after dark.",
   cta: "See my photos",
   // Under the physics prints, once they drop.
-  hint: { fine: "Grab a print and toss it", touch: "Tap a print to flick it" },
+  hint: { fine: "Grab a print and toss it", touch: "Tap a print to flick it, or drag one" },
 };
 
 // /life: quick and short.
@@ -670,7 +670,7 @@ export const photoTable = {
   open: "Toss them on the table",
   close: "Back to the grid",
   loading: "Laying them out",
-  hint: { fine: "Throw them around, double-click one to see it big", touch: "Tap a print to flick it, open photos from the grid" },
+  hint: { fine: "Brush past them, grab one and throw it, double-click to see it big", touch: "Tap to flick one, drag to throw it, double-tap to see it big" },
 };
 
 export const favorites: Photo[] = favoriteSlugs.map((s) => {
