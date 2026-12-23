@@ -5,28 +5,25 @@ import CutIn from "@/components/CutIn";
 import Lightbox from "@/components/Lightbox";
 import { WorldLink } from "@/components/transition/WorldTransition";
 import { photoSrc, photoSrcSet, type Photo } from "@/lib/content";
+import { loaded, pixelChange, type Side } from "@/lib/pixelChange";
 
-// The favorites as a stack of flat prints, on wide screens (phones get LifeFeed).
+// The favorites, one at a time, on wide screens (phones get LifeFeed).
 // Scroll picks the photo; the change itself plays on its own clock and always
-// finishes, so the stack never rests halfway between two photos. A band in the
-// next photo's own color rises from the bottom, the photo wipes in behind it,
-// and the one underneath settles back into the dark. It reads page scroll and
-// never takes it over; transforms and opacity only. While you scroll, the photo
-// drifts gently inside its frame and a hairline fills with your progress, so
-// every bit of scroll shows, but nothing ever rests halfway.
-// The first change is its own: the first print is him holding his camera, so the
-// view pushes in on it and the first photo he took opens out of it like a shutter.
+// finishes, so it never rests halfway between two photos. It reads page scroll
+// and never takes it over. A change is one move: the next photo wipes in behind
+// an edge of loose squares, up as you go down the page and down as you go back.
+// A long flick goes straight to where you land instead of playing every photo.
+// The first change is its own: the first print is him holding his camera, and it
+// comes apart into squares from the camera out, which settle as a photo he took.
 
-const PER = 0.3; // scroll per photo, in screen heights
+const PER = 0.4; // scroll per photo, in screen heights
 const HYS = 0.1; // dead zone either side of the halfway point, so a photo never flickers at a boundary
-const DRIFT = 5; // how far the photo drifts inside its frame as you scroll, in % of its height
-const STEP_MS = 1000; // one photo to the next
-const SHUTTER = 1.4; // the first change, out of his camera, takes this much longer
-const LEAD = 0.2; // how far the color band runs ahead of the photo
+const EDGE_MS = 720; // one photo to the next
+const BURST_MS = 1350; // out of his camera
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-// Same curve as the /photos color blocks: a gentle start, a long soft landing.
-const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+// A gentle start and a soft landing.
+const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 
 type SeeAll = { href: string; label: string };
 
@@ -37,6 +34,7 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
   const pin = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
   const [ready, setReady] = useState(false);
   const [front, setFront] = useState(0);
@@ -54,11 +52,11 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
   };
 
   useEffect(() => {
-    let pos = 0; // what's drawn, in photos
-    let from = 0;
+    let shown = 0; // the photo that's up
     let to = 0; // the photo scroll has picked
-    let start = 0;
-    let dur = 0;
+    // A change being played: k runs 0 to 1, or back again after a change of mind.
+    let run: { a: number; b: number; k: number; dir: 1 | -1; ms: number; draw: (p: number) => void } | null = null;
+    let last = 0;
     let raf = 0;
     let raw = 0; // where the scroll is, in photos
     // Until the visitor touches anything, scroll comes from the browser putting
@@ -96,64 +94,90 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
       return Math.abs(raw - to) > 0.5 + HYS ? Math.round(raw) : to;
     };
 
-    const paint = () => {
-      for (let i = 0; i < n; i++) {
-        const card = cards.current[i];
-        if (!card) continue;
-        // in: how far this print has been laid down; out: how far the next one covers it.
-        const t = i === 0 ? 1 : clamp(pos - (i - 1), 0, 1);
-        const out = clamp(pos - i, 0, 1);
-        const block = clamp(t / (1 - LEAD), 0, 1);
-        const img = clamp((t - LEAD) / (1 - LEAD), 0, 1);
-        const show = t > 0 && out < 1;
-        card.style.visibility = show ? "visible" : "hidden";
-        if (!show) continue;
-        card.style.transform = `scale(${1 - out * 0.06})`;
-        if (i === 0) {
-          // Him, with the camera: push in on it. He fades at the end, since his print is wider than the next.
-          const [, win, shade] = Array.from(card.children) as HTMLElement[];
-          const inner = win.firstElementChild as HTMLElement;
-          const drift = -clamp(raw, 0, 0.5) * DRIFT * (1 - out);
-          card.style.transform = "none";
-          card.style.opacity = String(1 - clamp((out - 0.75) / 0.25, 0, 1));
-          inner.style.transformOrigin = `${lens.x * 100}% ${lens.y * 100}%`;
-          inner.style.transform = `translate3d(0, ${drift}%, 0) scale(${1.06 + out * 0.6})`;
-          shade.style.opacity = String(out * 0.55);
-          continue;
-        }
-        const [band, win, shade] = Array.from(card.children) as HTMLElement[];
-        const inner = win.firstElementChild as HTMLElement;
-        band.style.transform = `translate3d(0, ${(1 - block) * 100}%, 0)`;
-        win.style.transform = `translate3d(0, ${(1 - img) * 100}%, 0)`;
-        // Drift: a little parallax that follows the scroll, inside the photo's own frame.
-        const drift = -clamp(raw - i, -0.5, 0.5) * DRIFT;
-        if (i === 1) {
-          // The first photo he took: a circle that opens where the camera is.
-          const first = cards.current[0];
-          const w = card.offsetWidth;
-          const h = card.offsetHeight;
-          const x = w / 2 + (lens.x - 0.5) * (first?.offsetWidth ?? w);
-          const y = h / 2 + (lens.y - 0.5) * (first?.offsetHeight ?? h);
-          const far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
-          const open = clamp((t - 0.08) / 0.92, 0, 1);
-          card.style.clipPath = t < 1 ? `circle(${open * far}px at ${x}px ${y}px)` : "none";
-          band.style.transform = win.style.transform = "none";
-          inner.style.transform = `translate3d(0, ${drift * open}%, 0) scale(${1.3 - open * 0.24})`;
-          shade.style.opacity = String(out * 0.6);
-          continue;
-        }
-        inner.style.transform = `translate3d(0, ${-(1 - img) * 100 + drift}%, 0) scale(${1.14 - img * 0.08})`;
-        shade.style.opacity = String(out * 0.6);
-      }
-      setFront(clamp(Math.round(pos), 0, n - 1));
+    // At rest the photo is a real image; the canvas only covers it during a change.
+    const rest = (i: number) => {
+      shown = i;
+      run = null;
+      cards.current.forEach((card, j) => {
+        if (card) card.style.visibility = j === i ? "visible" : "hidden";
+      });
+      // The last frame stays up until the real image has painted under it.
+      const img = cards.current[i]?.querySelector("img");
+      const lift = () =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (!run && canvas.current) canvas.current.style.visibility = "hidden";
+          }),
+        );
+      if (canvas.current?.style.visibility !== "hidden") void (img ? img.decode().catch(() => undefined) : Promise.resolve()).then(lift);
+    };
+    const side = (i: number): Side | null => {
+      const card = cards.current[i];
+      const img = card?.querySelector("img");
+      return card && loaded(img) ? { img, x: card.offsetLeft, y: card.offsetTop, w: card.offsetWidth, h: card.offsetHeight } : null;
     };
 
-    const draw = (now: number) => {
+    const begin = (now: number) => {
+      const img = cards.current[to]?.querySelector("img");
+      // Still on its way: hold the photo that's up until it lands.
+      if (img && !img.complete) {
+        img.addEventListener("load", kick, { once: true });
+        img.addEventListener("error", kick, { once: true });
+        return false;
+      }
+      const a = side(shown);
+      const b = side(to);
+      const burst = Math.min(shown, to) === 0;
+      const me = burst ? (shown === 0 ? a : b) : null;
+      const draw =
+        a && b && canvas.current
+          ? pixelChange(
+              canvas.current,
+              a,
+              b,
+              me
+                ? { kind: "burst", from: { x: me.x + me.w * lens.x, y: me.y + me.h * lens.y } }
+                : { kind: "edge", up: to > shown },
+            )
+          : null;
+      setFront(to);
+      if (!draw || !canvas.current) {
+        rest(to);
+        return false;
+      }
+      run = { a: shown, b: to, k: 0, dir: 1, ms: burst ? BURST_MS : EDGE_MS, draw };
+      last = now;
+      draw(0);
+      canvas.current.style.visibility = "visible";
+      cards.current.forEach((card) => {
+        if (card) card.style.visibility = "hidden";
+      });
+      return true;
+    };
+
+    const tick = (now: number) => {
       raf = 0;
-      const k = dur ? clamp((now - start) / dur, 0, 1) : 1;
-      pos = from + (to - from) * ease(k);
-      paint();
-      if (k < 1) raf = requestAnimationFrame(draw);
+      if (!run) {
+        if (to !== shown && begin(now)) raf = requestAnimationFrame(tick);
+        return;
+      }
+      // A change of mind turns the move around; somewhere new finishes it quickly first.
+      if (to === run.a && run.dir === 1) {
+        run.dir = -1;
+        setFront(run.a);
+      } else if (to === run.b && run.dir === -1) {
+        run.dir = 1;
+        setFront(run.b);
+      }
+      const hurry = to !== run.a && to !== run.b ? 2.5 : 1;
+      run.k = clamp(run.k + (run.dir * hurry * Math.min(50, now - last)) / run.ms, 0, 1);
+      last = now;
+      run.draw(ease(run.k));
+      if (run.dir === 1 ? run.k >= 1 : run.k <= 0) rest(run.dir === 1 ? run.b : run.a);
+      if (run || to !== shown) raf = requestAnimationFrame(tick);
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
     };
 
     const onScroll = () => {
@@ -162,19 +186,20 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
       if (!moved) {
         // The browser putting you back: land on that photo, whatever the stack
         // guessed before the scroll arrived.
-        pos = from = to = Math.round(raw);
-        dur = 0;
-      }
-      if (next === to || !moved) {
-        if (!raf) raf = requestAnimationFrame(draw);
+        to = Math.round(raw);
+        rest(to);
+        setFront(to);
         return;
       }
-      // A change of mind mid-move starts from wherever the stack is now.
-      from = pos;
+      if (next === to) return;
       to = next;
-      start = performance.now();
-      dur = STEP_MS * (0.75 + 0.25 * Math.min(Math.abs(to - from), 3)) * (Math.max(from, to) <= 1 ? SHUTTER : 1);
-      if (!raf) raf = requestAnimationFrame(draw);
+      kick();
+    };
+    // The canvas is measured per change, so a resize just finishes the one playing.
+    const onResize = () => {
+      if (run) rest(run.dir === 1 ? run.b : run.a);
+      onScroll();
+      kick();
     };
 
     // Arriving mid-section (a reload, the back button) starts on that photo with
@@ -182,19 +207,19 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
     const r0 = section.current?.getBoundingClientRect().top ?? 0;
     raw = clamp((pinTop() - r0) / (window.innerHeight * PER), 0, n - 1);
     to = Math.round(raw);
-    pos = from = to;
+    rest(to);
+    setFront(to);
     pick();
     if (bar.current) bar.current.style.transform = `scaleX(${n > 1 ? raw / (n - 1) : 1})`;
-    paint();
     setReady(true);
     const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
     inputs.forEach((e) => window.addEventListener(e, touched, { passive: true }));
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     return () => {
       inputs.forEach((e) => window.removeEventListener(e, touched));
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
       cancelAnimationFrame(raf);
     };
   }, [n, lens.x, lens.y]);
@@ -241,13 +266,6 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
                     visibility: i === 0 ? "visible" : "hidden",
                   }}
                 >
-                  <span
-                    aria-hidden
-                    className="absolute inset-0"
-                    style={{ background: `color-mix(in srgb, ${p.accent} 70%, #17181a)` }}
-                  />
-                  <span className="absolute inset-0 overflow-hidden">
-                    <span className="absolute inset-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={photoSrc(p.slug, 1200)}
@@ -261,12 +279,10 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
                         draggable={false}
                         className="h-full w-full select-none object-cover"
                       />
-                    </span>
-                  </span>
-                  <span aria-hidden className="absolute inset-0 bg-graphite" style={{ opacity: 0 }} />
                 </button>
               );
             })}
+          <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 z-50 h-full w-full" style={{ visibility: "hidden" }} />
           {/* Tells people the photos change with scroll; gone once they start. */}
           <div
             aria-hidden
