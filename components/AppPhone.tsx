@@ -28,6 +28,11 @@ export default function AppPhone({ apps }: { apps: App[] }) {
   const justClosed = useRef(false);
   const hoverTimer = useRef(0);
   const openedAt = useRef(0);
+  const moved = useRef(false);
+  /** The app a hover is about to open. */
+  const pending = useRef<string | null>(null);
+  /** The app just closed from its row, which stays closed until the cursor leaves the row. */
+  const skip = useRef<string | null>(null);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -57,9 +62,13 @@ export default function AppPhone({ apps }: { apps: App[] }) {
 
   const show = useCallback((slug: string | null) => {
     window.clearTimeout(hoverTimer.current);
-    openedAt.current = performance.now();
+    pending.current = null;
     setOpen((now) => {
-      if (now !== slug) setLast(now);
+      // Hovering an app that's already open changes nothing, so it isn't a new opening.
+      if (now !== slug) {
+        setLast(now);
+        openedAt.current = performance.now();
+      }
       return slug;
     });
   }, []);
@@ -73,17 +82,37 @@ export default function AppPhone({ apps }: { apps: App[] }) {
     return () => window.clearTimeout(timer);
   }, [ready, still, touched, settled, apps, show]);
 
+  // Hovering counts only when the mouse itself moves. A page scrolling under a still
+  // cursor would otherwise open whatever slides past it.
+  useEffect(() => {
+    let x = -1;
+    let y = -1;
+    const track = (e: PointerEvent) => {
+      moved.current = e.clientX !== x || e.clientY !== y;
+      x = e.clientX;
+      y = e.clientY;
+    };
+    window.addEventListener("pointermove", track, { capture: true, passive: true });
+    return () => window.removeEventListener("pointermove", track, { capture: true });
+  }, []);
+
   // A short pause, so a cursor passing through on its way somewhere opens nothing.
   const hover = (slug: string) => ({
-    onPointerEnter: (e: React.PointerEvent) => {
-      if (e.pointerType !== "mouse" || still || justClosed.current) return;
+    onPointerMove: (e: React.PointerEvent) => {
+      if (e.pointerType !== "mouse" || !moved.current || still || justClosed.current) return;
+      if (open === slug || pending.current === slug || skip.current === slug) return;
       window.clearTimeout(hoverTimer.current);
+      pending.current = slug;
       hoverTimer.current = window.setTimeout(() => {
         setTouched(true);
         show(slug);
       }, 110);
     },
-    onPointerLeave: () => window.clearTimeout(hoverTimer.current),
+    onPointerLeave: () => {
+      window.clearTimeout(hoverTimer.current);
+      pending.current = null;
+      skip.current = null;
+    },
   });
 
   // Hovering opens an app just before a click on the same spot lands. That click meant
@@ -93,7 +122,9 @@ export default function AppPhone({ apps }: { apps: App[] }) {
   const pick = (slug: string) => {
     setTouched(true);
     if (open === slug) {
-      if (!justOpened()) show(null);
+      if (justOpened()) return;
+      skip.current = slug;
+      show(null);
       return;
     }
     show(slug);
@@ -180,7 +211,7 @@ export default function AppPhone({ apps }: { apps: App[] }) {
         {/* Its place is kept while the phone is on the home screen, so nothing jumps. */}
         <div className="mt-2 flex h-11 justify-center">
           {current && (
-            <button type="button" onClick={() => pick(current.slug)} className="link inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-rule hover:decoration-ink">
+            <button type="button" onClick={() => show(null)} className="link inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-rule hover:decoration-ink">
               Close {current.name}
             </button>
           )}

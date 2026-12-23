@@ -121,7 +121,6 @@ test("picking an app opens it in the phone, and the next one takes its place", a
   }
   const close = page.getByRole("button", { name: "Close Spritzy" });
   expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await page.waitForTimeout(700);
   await close.click();
   await expect(phone).toHaveAttribute("data-open", "");
   await expect(close).toHaveCount(0);
@@ -157,6 +156,19 @@ test("the icons on the phone open too, a click on the app closes it, and it stay
   await page.waitForTimeout(700);
   await row.click();
   await expect(phone).toHaveAttribute("data-open", "");
+});
+
+test("a page scrolling under a still cursor opens nothing", async ({ page, isMobile }) => {
+  test.skip(isMobile, "needs a mouse");
+  const { phone } = await atPhone(page);
+  const row = (await page.locator("#apps .app-item").first().boundingBox())!;
+  // Park the cursor above the list, then bring the first row up under it.
+  await page.mouse.move(row.x + 200, row.y - 60);
+  await page.evaluate(() => window.scrollBy({ top: 100, behavior: "instant" }));
+  await page.waitForTimeout(500);
+  await expect(phone).toHaveAttribute("data-open", "");
+  await page.mouse.move(row.x + 204, row.y - 60);
+  await expect(phone).toHaveAttribute("data-open", "scuff");
 });
 
 test("the hand points at the middle icon", async ({ page }) => {
