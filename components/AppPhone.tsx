@@ -267,6 +267,15 @@ function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
   const iconRef = useRef<HTMLImageElement>(null);
   const [edge, setEdge] = useState<string>();
   const [showing, setShowing] = useState(false);
+  const [gaveUp, setGaveUp] = useState(false);
+  // Until the recording plays, the window stays the icon's color, so the still never flashes before the app's own opening.
+  const loading = open && near && ready && !!app.demo && !showing && !gaveUp;
+
+  useEffect(() => {
+    if (!loading) return;
+    const wait = window.setTimeout(() => setGaveUp(true), 1500);
+    return () => window.clearTimeout(wait);
+  }, [loading]);
 
   // The color at the icon's corner, so a new icon brings its own.
   useEffect(() => {
@@ -292,7 +301,7 @@ function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    if (open && near) video.play().catch(() => undefined);
+    if (open && near) video.play().catch((e: DOMException) => e.name !== "AbortError" && setGaveUp(true));
     else video.pause();
   }, [open, near, ready]);
 
@@ -322,7 +331,7 @@ function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
   }, [open, near, ready, app.slug]);
 
   return (
-    <div className="app-window" data-app={app.slug} data-open={open} style={{ zIndex: layer, "--x": `${x}%` } as React.CSSProperties}>
+    <div className="app-window" data-app={app.slug} data-open={open} data-loading={loading} style={{ zIndex: layer, "--x": `${x}%` } as React.CSSProperties}>
       <div className="app-live">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
