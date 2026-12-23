@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AppScreen from "@/components/AppScreen";
 import TestFlightForm from "@/components/TestFlightForm";
 import { apps, appsIntro, sideBuilds } from "@/lib/content";
 
@@ -24,20 +25,7 @@ export default function Apps() {
         <ul tabIndex={0} aria-label="iPhone apps" className="apps-row mt-10 md:mt-16">
           {apps.map((a) => (
             <li key={a.slug}>
-              <div className="chrome-bezel overflow-hidden rounded-[2.2rem] p-[4px] md:rounded-[2.4rem] md:p-[5px]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/apps/${a.slug}-780.webp`}
-                  srcSet={`/apps/${a.slug}-390.webp 390w, /apps/${a.slug}-780.webp 780w`}
-                  sizes="(min-width: 1024px) 340px, (min-width: 768px) 30vw, 68vw"
-                  width={780}
-                  height={1688}
-                  alt={a.alt}
-                  loading="lazy"
-                  decoding="async"
-                  className="block h-auto w-full rounded-[1.95rem] md:rounded-[2.1rem]"
-                />
-              </div>
+              <AppScreen app={a} />
               <div className="mt-6 md:mt-8">
                 <h3 className="flex items-center gap-3 font-display text-[1.6rem] font-medium leading-tight">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
