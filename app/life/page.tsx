@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import LifeFeed from "@/components/LifeFeed";
 import PhotoStack from "@/components/PhotoStack";
 import PrintDeck from "@/components/PrintDeck";
+import SiteName from "@/components/SiteName";
 import { WorldLink } from "@/components/transition/WorldTransition";
 import { favorites, life, photos, site } from "@/lib/content";
 
@@ -37,9 +38,7 @@ export default function LifePage() {
     <div className="life-page on-dark min-h-svh overflow-x-clip bg-graphite text-rice">
       <header className="sticky top-0 z-30 bg-graphite">
         <div className="page flex h-16 items-center justify-between">
-        <WorldLink href="/" world="home" className="font-display text-[1.3rem] font-medium tracking-[-0.01em]">
-          {site.name}
-        </WorldLink>
+        <SiteName short />
         <nav aria-label="Main">
           <ul className="flex items-center gap-5 text-[0.95rem] sm:gap-7">
             <li>

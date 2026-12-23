@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import SiteName from "@/components/SiteName";
 import { WorldLink, type WorldLinkProps } from "@/components/transition/WorldTransition";
 import { favorites, site } from "@/lib/content";
 
@@ -46,9 +47,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 bg-ground">
       <nav className="page flex h-16 items-center justify-between" aria-label="Main">
-        <WorldLink href="/" world="home" className="whitespace-nowrap font-display text-[1.3rem] font-medium tracking-[-0.01em]">
-          Bassey Duke
-        </WorldLink>
+        <SiteName />
 
         <ul className="hidden items-center gap-4 md:flex lg:gap-7">
           {links.map((l) => (
