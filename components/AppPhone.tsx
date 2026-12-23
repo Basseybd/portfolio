@@ -339,7 +339,6 @@ function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
         {ready && app.demo && (
           <video
             ref={videoRef}
-            src={app.demo}
             muted
             loop
             playsInline
@@ -348,7 +347,10 @@ function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
             tabIndex={-1}
             onPlaying={() => setShowing(true)}
             className={`absolute inset-0 h-full w-full object-cover ${showing ? "" : "opacity-0"}`}
-          />
+          >
+            <source src={app.demo} type="video/mp4" />
+            {app.demoCopy && <source src={app.demoCopy} type="video/mp4" />}
+          </video>
         )}
       </div>
       {/* The icon, with its own edge color filling the rest of the window. */}

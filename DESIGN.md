@@ -88,8 +88,8 @@ bursts once per page load too. The favicon, home screen and Android icons in
 - Page changes turn the screen over in big flat pixels, in a diagonal wave from the
   top left to the bottom right, hold one solid color, then turn away in the same
   order (`WorldTransition`).
-- The apps share one phone (`AppPhone`). Its home screen holds every icon, over a photo
-  of the East River. Hover or tap an icon, or its row in the list, and the app opens
+- The apps share one phone (`AppPhone`). Its home screen holds every icon, along the
+  bottom, over a photo of the East River, with the pixel hand big above them. Hover or tap an icon, or its row in the list, and the app opens
   out of its icon and plays from the start; the next one opens over it. Left alone,
   the pixel hand taps the middle app once. A click on the open app, its row or Close
   goes back.
