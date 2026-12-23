@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { App } from "@/lib/content";
 
 // One app's screen in its phone frame. With a demo, the video plays over the still while
-// it's on screen, and the still is the video's first frame, so nothing jumps when it starts.
+// it's on screen, and the still is the video's first frame, or its last, so it starts the way it loops.
 // With reduced motion, or without scripts, the still stays put.
 export default function AppScreen({ app }: { app: App }) {
   const videoRef = useRef<HTMLVideoElement>(null);

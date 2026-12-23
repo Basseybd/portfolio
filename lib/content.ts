@@ -242,7 +242,7 @@ export type App = {
   body: string;
   /** What the real screen in public/apps shows. */
   alt: string;
-  /** A short silent demo that loops in the phone frame. Its first frame is the screen above. */
+  /** A short silent demo that loops in the phone frame. The screen above is its first or last frame. */
   demo?: string;
   /** The published privacy policy, when there is one on this site. */
   privacy?: string;
