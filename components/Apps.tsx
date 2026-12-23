@@ -1,5 +1,4 @@
-import Link from "next/link";
-import AppScreen from "@/components/AppScreen";
+import AppPhone from "@/components/AppPhone";
 import TestFlightForm from "@/components/TestFlightForm";
 import { apps, appsIntro, sideBuilds } from "@/lib/content";
 
@@ -21,40 +20,7 @@ export default function Apps() {
           </p>
         </div>
 
-        {/* Phones swipe through them sideways; wide screens get a stepped row. */}
-        <ul tabIndex={0} aria-label="iPhone apps" className="apps-row mt-10 md:mt-16">
-          {apps.map((a) => (
-            <li key={a.slug}>
-              <AppScreen app={a} />
-              <div className="mt-6 md:mt-8">
-                <h3 className="flex items-center gap-3 font-display text-[1.6rem] font-medium leading-tight">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={a.icon ?? `/apps/${a.slug}-icon.webp`}
-                    width={192}
-                    height={192}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="h-9 w-9 rounded-[0.55rem]"
-                  />
-                  {a.name}
-                </h3>
-                <p className="mt-3 font-display text-[1.15rem] leading-snug">{a.line}</p>
-                <p className="mt-2 text-[1rem] leading-relaxed text-stone">{a.body}</p>
-                {a.privacy && (
-                  <Link
-                    href={a.privacy}
-                    className="link mt-1 inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-rule hover:decoration-ink"
-                    aria-label={`${a.name} privacy policy`}
-                  >
-                    Privacy
-                  </Link>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <AppPhone apps={apps} />
 
         {sideBuilds.map((b) => (
           <div key={b.title} className="mt-14 grid gap-x-12 gap-y-4 border-t border-ink/20 pt-10 md:mt-20 lg:grid-cols-12">

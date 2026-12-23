@@ -19,7 +19,7 @@ in-app browser (iOS WebKit).
   them (`apps` and `sideBuilds`, each playing its own recording in a phone
   frame, stills in `public/apps`, short links `/apps`
   and `/testflight`), a short Off the clock band that points to `/life`,
-  contact with the pixel hand (`PixelHand`: waves in an arc from the wrist, types, sends, checks). The pixel panel is this page's one authored moment.
+  contact with the pixel cat (`PixelCat`: meows, reads along, waits, squints with a check). The pixel panel is this page's one authored moment.
 - `/life` Quick and short. Bio on the left (pinned on wide screens): "Hey, I'm Bassey.", links to `/photos` and @bassey.jpeg, a one-line "Book a shoot" and a line pointing to OTL. The first photo is him with his camera, captioned "That's me" (`life.me`), then the favorites in the order of `favorites` in `lib/content.ts`. Wide screens: a flat stack (`PhotoStack`) pinned beside the bio; scroll picks the photo and a hairline shows progress. His portrait comes apart into flat squares from the camera out and they settle as the first photo he took; every change after that is one move, a wipe with an edge of loose squares, that always finishes. A long flick goes straight to where it lands. Phones and tablets: a plain feed (`LifeFeed`), never pinned, where the portrait comes apart as it scrolls away and the rest arrive in the same squares. The squares are drawn by `lib/pixelChange.ts`. Both end on "See all photos". Under them, "Shop my closet" (`Closet`, `closet` in `lib/content.ts`) lists his Depop, Vinted and Poshmark as hairline rows; `/shop` lands there. Tap a photo for the lightbox, which grows out of it. Reduced motion and no-JS on wide screens get the print deck instead.
 - Footer (`Footer`): the last thing on `/work`, `/life` and `/photos`, never pinned. Work, Life and Photos in the display face, the outside links, then a small copyright line. No big name (Bassey cut it).
 - `/photos` Full archive (all photos, filters, lightbox). Big and small frames in blocks that always fill the width; `lib/photo-layout.ts` picks the sizes from the count, so the viewing order never changes. `?c=` keeps the filter
@@ -88,12 +88,17 @@ bursts once per page load too. The favicon, home screen and Android icons in
 - Page changes turn the screen over in big flat pixels, in a diagonal wave from the
   top left to the bottom right, hold one solid color, then turn away in the same
   order (`WorldTransition`).
-- App phones rest on a home screen with the app's icon. Hover opens the app out of
-  its icon and plays the recording from the start; leaving closes it. A click or the
-  button holds it open. On touch it opens by itself in view (`AppScreen`).
+- The apps share one phone (`AppPhone`). Its home screen holds every icon, over a photo
+  of the East River. Hover or tap an icon, or its row in the list, and the app opens
+  out of its icon and plays from the start; the next one opens over it. Left alone,
+  the pixel hand taps the first app once. A click on the app, or Close, goes back.
+  Icons come from `/app-icon/{slug}`, which follows each app's own site.
 - The nav has two worlds, Work and Life. Photos is part of Life: no link of its own
   in the main nav, Life is lit on `/photos`, and `/life` and the footer link there.
 - On `/life` the photo sits on the page's right margin, to balance the bio.
+- On `/work` the portrait runs to the screen edge up to 1480px wide. Past that it comes
+  in to the page's right margin, centered beside the name (Bassey saw it drift away on
+  a big monitor).
 - The photo viewer pinches, double taps and drags like a phone's own.
 - Interrupted motion carries on from where it is, never restarts.
 - Images come from `public/photos/{slug}-{640|1200|1620|2400}.webp` via

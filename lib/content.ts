@@ -244,7 +244,7 @@ export type App = {
   alt: string;
   /** A short silent demo that loops in the phone frame. The screen above is its first or last frame. */
   demo?: string;
-  /** A live icon URL, pulled from the app's own site so it tracks the latest icon. Falls back to the local {slug}-icon.webp when absent. */
+  /** The icon on the app's own site, which is built from its GitHub. See app/app-icon. */
   icon?: string;
   /** The published privacy policy, when there is one on this site. */
   privacy?: string;
@@ -254,9 +254,11 @@ export type App = {
 // {slug}-icon.webp, all in public/apps, captured from the real apps with sample lists.
 // Every app also has a demo, and none of them needs an edit here when it's recorded again:
 // Scuff and Slather: {slug}-demo.mp4 in the same folder. Their recorders write that file.
-// Spritzy: the demo and the icon both come from its own site, so each new recording or icon
-// replaces the last at the same address. next.config.js allows that one host. If the demo
-// can't load, the still stays up.
+// Spritzy: played from its own site, where each new recording replaces the last at the same
+// address. next.config.js allows that one host. If it can't load, the still stays up.
+// Icons: Slather and Spritzy come from the app's own site (`icon`), so they follow GitHub.
+// Scuff's site needs a sign-in, so its icon is the copy here, taken from the scuff repo's
+// apps/mobile/assets/images/icon.png.
 // The Apps block hides itself when this is empty.
 export const apps: App[] = [
   {
@@ -275,6 +277,7 @@ export const apps: App[] = [
     body: "Pick which of two products worked better. It builds your shelf, best first.",
     alt: "A sample Slather shelf, with a card for each kind of product in the color of its No. 1",
     demo: "/apps/slather-demo.mp4",
+    icon: "https://slather-app.vercel.app/apple-touch-icon.png",
     privacy: "/slather/privacy",
   },
   {

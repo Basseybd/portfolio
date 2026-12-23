@@ -7,8 +7,7 @@ const csp = [
   // Next's inline bootstrap and the first-visit intro script run inline.
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  // Spritzy's app icon on /work is pulled from its own site, so it tracks the latest icon.
-  "img-src 'self' data: blob: https://top-notes-woad.vercel.app",
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
   // Spritzy's demo on /work plays from the app's own site, so it's always the newest recording.
   "media-src 'self' https://top-notes-woad.vercel.app",

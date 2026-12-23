@@ -318,7 +318,7 @@ export default function GlyphPortrait({ src, alt }: Props) {
   };
 
   return (
-    <div className="relative w-full self-start">
+    <div className="relative w-full self-start min-[1480px]:self-center">
       <div ref={wrapRef} className="relative aspect-square w-full overflow-hidden bg-graphite">
         <canvas
           ref={canvasRef}
