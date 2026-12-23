@@ -7,7 +7,7 @@ import PhotoStack from "@/components/PhotoStack";
 import PrintDeck from "@/components/PrintDeck";
 import SiteName from "@/components/SiteName";
 import { WorldLink } from "@/components/transition/WorldTransition";
-import { favorites, life, photos, site } from "@/lib/content";
+import { favorites, life, photoSrcSet, photos, site } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Life | Bassey Duke",
@@ -36,6 +36,14 @@ export default function LifePage() {
   const mail = `mailto:${site.email}?subject=${encodeURIComponent(life.bookingSubject)}`;
   return (
     <div className="life-page on-dark min-h-svh overflow-x-clip bg-graphite text-rice">
+      {/* The stack's opening photo, on wide screens only: phones start with the bio. */}
+      <link
+        rel="preload"
+        as="image"
+        media="(min-width: 1024px)"
+        imageSrcSet={photoSrcSet(life.me)}
+        imageSizes="34vw"
+      />
       <header className="sticky top-0 z-30 bg-graphite">
         <div className="page flex h-16 items-center justify-between">
         <SiteName short />

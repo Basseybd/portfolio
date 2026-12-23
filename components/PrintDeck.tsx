@@ -15,7 +15,9 @@ const REST = [
   { x: -8, y: 32, r: -1.6 },
 ];
 
-function Print({ photo, eager }: { photo: Photo; eager: boolean }) {
+// Lazy on purpose: most visitors never see this deck (it stands in for the photo stack
+// with reduced motion), and an eager photo is downloaded even while the deck is hidden.
+function Print({ photo }: { photo: Photo }) {
   return (
     <>
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-graphite">
@@ -27,7 +29,7 @@ function Print({ photo, eager }: { photo: Photo; eager: boolean }) {
           width={photo.width}
           height={photo.height}
           alt={photo.alt}
-          loading={eager ? "eager" : "lazy"}
+          loading="lazy"
           decoding="async"
           draggable={false}
           className="absolute inset-0 h-full w-full select-none object-cover"
@@ -164,7 +166,7 @@ export default function PrintDeck({ photos }: { photos: Photo[] }) {
                   transition: dragging && isTop ? "none" : "transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s ease",
                 }}
               >
-                <Print photo={p} eager={pos < 2} />
+                <Print photo={p} />
               </figure>
             );
           })}
