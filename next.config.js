@@ -9,8 +9,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  // Spritzy's and Scuff's demos on /work play from their own sites, so they're always the newest.
-  "media-src 'self' https://top-notes-woad.vercel.app https://scuff-public.vercel.app",
+  // Santal's and Scuff's demos on /work play from their own sites, so they're always the newest.
+  "media-src 'self' https://santal-app.vercel.app https://scuff-public.vercel.app",
   // The contact form posts to Formspree.
   "connect-src 'self' https://formspree.io",
   "form-action 'self' https://formspree.io",
