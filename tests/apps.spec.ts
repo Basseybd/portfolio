@@ -206,6 +206,17 @@ test("app icons load", async ({ page }) => {
   expect((await page.request.get("/app-icon/nope")).status()).toBe(404);
 });
 
+test("Santal shows its own still before its recording plays", async ({ page }) => {
+  const still = await page.request.get("/app-still/santal");
+  expect(still.ok()).toBe(true);
+  expect(still.headers()["content-type"]).toMatch(/^image\//);
+  expect((await page.request.get("/app-still/nope")).status()).toBe(404);
+  await page.goto("/work");
+  const img = page.locator('img[src="/app-still/santal"]').first();
+  await img.scrollIntoViewIfNeeded();
+  await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(780);
+});
+
 test("when Scuff's own site doesn't answer, the copy here plays", async ({ page }) => {
   await page.route("https://scuff-public.vercel.app/**", (route) => route.fulfill({ status: 404, body: "" }));
   const { video, state } = await atPhone(page);
