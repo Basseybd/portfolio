@@ -175,16 +175,16 @@ test("a page scrolling under a still cursor opens nothing", async ({ page, isMob
   await expect(phone).toHaveAttribute("data-open", "scuff");
 });
 
-test("the hand points at the middle icon", async ({ page }) => {
+test("the arrow points at the middle icon", async ({ page }) => {
   const { phone } = await atPhone(page);
   const mid = async (selector: string) => {
     const b = (await phone.locator(selector).boundingBox())!;
     return b.x + b.width / 2;
   };
-  const hint = phone.locator(".app-hand > span:visible");
+  const hint = phone.locator(".app-hint > span:visible");
   await expect(hint).toHaveText(/^(Hover or click|Tap one) to open$/);
-  // The fingertip is the last row of the drawing.
-  expect(Math.abs((await mid(".app-hand rect:last-child")) - (await mid('[data-app="slather"] .app-cover img')))).toBeLessThan(4);
+  // The arrow's point is the last row of the drawing.
+  expect(Math.abs((await mid(".app-hint rect:last-child")) - (await mid('[data-app="slather"] .app-cover img')))).toBeLessThan(4);
 });
 
 test("left alone, the middle app opens by itself once, and stops when it's scrolled away", async ({ page }) => {

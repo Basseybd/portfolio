@@ -327,26 +327,25 @@ body:has(.life-page) {
   cursor: pointer;
 }
 
-/* The hand, big in the middle and pointing down at the icons. It taps twice, rests, and goes again. */
-.app-hand {
+/* The hint and its arrow, in the night sky above the icons. The arrow nudges down now and
+   then. */
+.app-hint {
   position: absolute;
   inset-inline: 0;
-  top: 27%;
+  top: 35%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6cqw;
+  gap: 5cqw;
   font-size: max(1rem, 6.4cqw);
   font-weight: 500;
   color: #ecedeb;
 }
-/* The fingertip is left of the drawing's center, so the drawing shifts right to match. */
-.app-hand svg {
-  width: 32cqw;
-  height: 40cqw;
-  margin-left: 8cqw;
+.app-hint svg {
+  width: 13.5cqw;
+  height: 16.5cqw;
 }
-.app-phone[data-near="true"][data-open=""] .app-hand svg {
+.app-phone[data-near="true"][data-open=""] .app-hint svg {
   animation: app-point 2.6s steps(1) infinite;
 }
 .app-hint-touch {
@@ -360,7 +359,7 @@ body:has(.life-page) {
     display: inline;
   }
 }
-/* Whole pixels of the drawing (2cqw each), so it stays on its grid. */
+/* Whole pixels of the drawing (1.5cqw each), so it stays on its grid. */
 @keyframes app-point {
   0%,
   12%,
@@ -370,13 +369,13 @@ body:has(.life-page) {
   }
   6%,
   18% {
-    transform: translateY(4cqw);
+    transform: translateY(3cqw);
   }
   3%,
   9%,
   15%,
   21% {
-    transform: translateY(2cqw);
+    transform: translateY(1.5cqw);
   }
 }
 
@@ -440,7 +439,7 @@ body:has(.life-page) {
   .app-progress {
     transition: none;
   }
-  .app-phone[data-near="true"][data-open=""] .app-hand svg {
+  .app-phone[data-near="true"][data-open=""] .app-hint svg {
     animation: none;
   }
 }
