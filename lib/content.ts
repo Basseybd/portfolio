@@ -254,11 +254,10 @@ export type App = {
 
 // iPhone apps in beta. Screens are {slug}-390.webp and -780.webp, the icon is
 // {slug}-icon.webp, all in public/apps, captured from the real apps with sample lists.
-// Every app also has a demo, and none of them needs an edit here when it's recorded again:
-// Slather: slather-demo.mp4 in the same folder. Its recorder writes that file.
-// Scuff and Santal: played from their own public sites, where each new recording replaces
-// the last at the same address. next.config.js allows those two hosts. If one can't
-// load, the copy here plays. If nothing loads, the still stays up.
+// Every app also has a demo, played from the app's own public site, where each new recording
+// replaces the last at the same address, so nothing here needs an edit. next.config.js allows
+// those three hosts. If one can't load, {slug}-demo.mp4 plays. If nothing loads, the still
+// stays up.
 // Icons: each comes from the app's own site (`icon`), so they follow GitHub. The copies
 // here only stand in when a site doesn't answer.
 // The Apps block hides itself when this is empty.
@@ -280,7 +279,8 @@ export const apps: App[] = [
     line: "Rank your skincare without typing a score.",
     body: "Pick which of two products worked better. It builds your shelf, best first.",
     alt: "A sample Slather shelf, with a card for each kind of product in the color of its No. 1",
-    demo: "/apps/slather-demo.mp4",
+    demo: "https://slather-app.vercel.app/demo/slather.mp4",
+    demoCopy: "/apps/slather-demo.mp4",
     icon: "https://slather-app.vercel.app/apple-touch-icon.png",
     privacy: "/slather/privacy",
   },

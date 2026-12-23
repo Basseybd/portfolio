@@ -79,15 +79,14 @@ test("without scripts the form still posts, and never puts details in the addres
   await context.close();
 });
 
-// Santal's and Scuff's demos live on their own sites. Tests answer for them, so they never
-// depend on those sites.
+// The demos live on the apps' own sites. Tests answer for them, so they never depend on
+// those sites.
 async function demoSites(page: Page) {
-  await page.route("https://scuff-public.vercel.app/**", (route) =>
-    route.fulfill({ path: "public/apps/scuff-demo.mp4", contentType: "video/mp4" }),
-  );
-  await page.route("https://santal-app.vercel.app/**", (route) =>
-    route.fulfill({ path: "public/apps/santal-demo.mp4", contentType: "video/mp4" }),
-  );
+  for (const [host, slug] of [["scuff-public", "scuff"], ["slather-app", "slather"], ["santal-app", "santal"]]) {
+    await page.route(`https://${host}.vercel.app/**`, (route) =>
+      route.fulfill({ path: `public/apps/${slug}-demo.mp4`, contentType: "video/mp4" }),
+    );
+  }
 }
 
 const names = ["Scuff", "Slather", "Santal"];
