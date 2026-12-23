@@ -5,7 +5,7 @@
 //   burst  the whole photo comes apart, starting from one point
 // Either side can be missing: a photo can arrive from nothing or leave to nothing.
 
-export type Side = { img: HTMLImageElement; x: number; y: number; w: number; h: number };
+export type Side = { img: ImageBitmap | HTMLImageElement; x: number; y: number; w: number; h: number };
 export type Shape =
   | { kind: "edge"; up: boolean }
   // from: where it starts, in CSS pixels on the canvas.
@@ -52,13 +52,14 @@ export function pixelChange(canvas: HTMLCanvasElement, a: Side | null, b: Side |
     const s = sharp.getContext("2d");
     // Two steps down, so each square is a true average and not one stray pixel.
     const mid = surface(cols * 4, rows * 4);
-    const m = mid.getContext("2d");
+    const m = mid.getContext("2d", { willReadFrequently: true });
     const small = surface(cols, rows);
     const t = small.getContext("2d", { willReadFrequently: true });
     if (!s || !m || !t) return null;
     s.imageSmoothingQuality = m.imageSmoothingQuality = t.imageSmoothingQuality = "high";
     s.drawImage(side.img, side.x * dpr, side.y * dpr, side.w * dpr, side.h * dpr);
-    m.drawImage(sharp, 0, 0, W, H, 0, 0, (W / cell) * 4, (H / cell) * 4);
+    const k = (dpr / cell) * 4;
+    m.drawImage(side.img, side.x * k, side.y * k, side.w * k, side.h * k);
     t.drawImage(mid, 0, 0, cols, rows);
     const px = t.getImageData(0, 0, cols, rows).data;
     const tone: string[] = [];

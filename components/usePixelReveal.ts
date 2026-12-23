@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import { loaded, pixelChange } from "@/lib/pixelChange";
+import { decoded } from "@/lib/decoded";
+import { loaded, pixelChange, type Side } from "@/lib/pixelChange";
 
 // The /life feed on phones and tablets, in the same squares as the wide stack.
 // The first photo is him with his camera: it comes apart from the camera out as
@@ -29,15 +30,36 @@ export function usePixelReveal(list: RefObject<HTMLElement | null>, lens: { x: n
       frame.appendChild(c);
       return c;
     };
-    const full = (frame: HTMLElement, img: HTMLImageElement) => ({ img, x: 0, y: 0, w: frame.clientWidth, h: frame.clientHeight });
+    const full = (frame: HTMLElement, img: Side["img"]) => ({ img, x: 0, y: 0, w: frame.clientWidth, h: frame.clientHeight });
+    const shut = (img?: Side["img"] | null) => img && "close" in img && img.close();
+
+    // Unpacked in the background a screen or so before it's needed, so the scroll never waits for it.
+    const prepared = new Map<HTMLElement, Promise<Side["img"] | null>>();
+    const prepare = (frame: HTMLElement) => {
+      let ready = prepared.get(frame);
+      if (!ready) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ready = (async () => {
+          const img = frame.querySelector("img");
+          if (!img) return null;
+          if (!img.complete) await new Promise((r) => ["load", "error"].forEach((e) => img.addEventListener(e, r, { once: true })));
+          if (gone || !loaded(img)) return null;
+          return decoded(img.currentSrc, frame.clientWidth * dpr, frame.clientHeight * dpr).catch(() => null);
+        })();
+        prepared.set(frame, ready);
+      }
+      return ready;
+    };
 
     const arrive = async (frame: HTMLElement) => {
       const img = frame.querySelector("img");
       if (!img) return;
-      if (!img.complete) await img.decode().catch(() => undefined);
+      const photo = await prepare(frame);
       if (gone) return;
-      const c = loaded(img) ? cover(frame) : null;
-      const draw = c && pixelChange(c, null, full(frame, img), { kind: "edge", up: false }, 11);
+      const c = photo ? cover(frame) : null;
+      const draw = c && photo && pixelChange(c, null, full(frame, photo), { kind: "edge", up: false }, 11);
+      prepared.delete(frame);
+      shut(photo);
       if (!c || !draw) {
         c?.remove();
         img.style.opacity = "";
@@ -73,6 +95,16 @@ export function usePixelReveal(list: RefObject<HTMLElement | null>, lens: { x: n
       },
       { threshold: 0.2 },
     );
+    const ahead = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          ahead.unobserve(e.target);
+          void prepare(e.target as HTMLElement);
+        }
+      },
+      { rootMargin: "100% 0px" },
+    );
     for (const frame of rest) {
       const r = frame.getBoundingClientRect();
       const img = frame.querySelector("img");
@@ -80,6 +112,7 @@ export function usePixelReveal(list: RefObject<HTMLElement | null>, lens: { x: n
       if (!img || (r.height && r.top < window.innerHeight)) continue;
       img.style.opacity = "0";
       io.observe(frame);
+      ahead.observe(frame);
     }
 
     // His portrait, tied to the scroll.
@@ -87,6 +120,12 @@ export function usePixelReveal(list: RefObject<HTMLElement | null>, lens: { x: n
     let c: HTMLCanvasElement | null = null;
     let draw: ((p: number) => void) | null = null;
     let raf = 0;
+    let mine: Side["img"] | null = null;
+    void prepare(me).then((photo) => {
+      if (gone) return shut(photo);
+      mine = photo;
+      onScroll();
+    });
     const whole = () => {
       c?.remove();
       c = draw = null;
@@ -95,7 +134,7 @@ export function usePixelReveal(list: RefObject<HTMLElement | null>, lens: { x: n
     const leave = () => {
       raf = 0;
       const r = me.getBoundingClientRect();
-      if (!loaded(img) || !r.height) return;
+      if (!img || !mine || !r.height) return;
       const p = (72 - r.top) / (r.height * 0.9);
       if (p <= 0 || p >= 1.4) {
         if (c) whole();
@@ -103,7 +142,7 @@ export function usePixelReveal(list: RefObject<HTMLElement | null>, lens: { x: n
       }
       if (!draw) {
         c = cover(me);
-        draw = pixelChange(c, full(me, img), null, { kind: "burst", from: { x: r.width * lens.x, y: r.height * lens.y } }, 11);
+        draw = pixelChange(c, full(me, mine), null, { kind: "burst", from: { x: r.width * lens.x, y: r.height * lens.y } }, 11);
         if (!draw) return whole();
         img.style.opacity = "0";
       }
@@ -123,6 +162,9 @@ export function usePixelReveal(list: RefObject<HTMLElement | null>, lens: { x: n
     return () => {
       gone = true;
       io.disconnect();
+      ahead.disconnect();
+      shut(mine);
+      prepared.forEach((p) => void p.then(shut));
       rafs.forEach((id) => cancelAnimationFrame(id));
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);

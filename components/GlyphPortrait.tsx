@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { decoded } from "@/lib/decoded";
 
 // The portrait, rendered as code glyphs in the photo's own colors.
 // A lens follows the cursor and "develops" the real film scan beneath.
@@ -9,9 +10,6 @@ import { useEffect, useRef, useState } from "react";
 const RAMP = " .:-=+/;(<{[*#%@";
 const NOISE = "{}()<>[];:/=+*#";
 const BG = "#17181A";
-
-// Head-and-shoulders crop of the source, as fractions of its width/height.
-const CROP = { x: 0.145, y: 0.16, w: 0.578, h: 0.578 };
 
 type Props = {
   src: string;
@@ -40,9 +38,9 @@ export default function GlyphPortrait({ src, alt }: Props) {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     setFinePointer(fine);
 
-    const img = new Image();
-    img.decoding = "async";
-    img.src = src;
+    const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() || "monospace";
+    let photo: ImageBitmap | HTMLImageElement | null = null;
+    let gone = false;
 
     const layer = document.createElement("canvas");
     const lctx = layer.getContext("2d");
@@ -54,7 +52,6 @@ export default function GlyphPortrait({ src, alt }: Props) {
     let cols = 0;
     let rows = 0;
     let cells: { x: number; y: number; ch: string; color: string; order: number }[] = [];
-    let crop = { sx: 0, sy: 0, sw: 1, sh: 1 };
     let drawn = 0;
     let introStart = 0;
     let introDone = reduce;
@@ -65,8 +62,9 @@ export default function GlyphPortrait({ src, alt }: Props) {
     let hovering = false;
 
     const build = () => {
-      size = Math.round(wrap.clientWidth);
-      if (!size) return;
+      const now = Math.round(wrap.clientWidth);
+      if (!now || !photo) return;
+      size = now;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = layer.width = Math.round(size * dpr);
       canvas.height = layer.height = Math.round(size * dpr);
@@ -74,12 +72,6 @@ export default function GlyphPortrait({ src, alt }: Props) {
       cell = Math.max(5, Math.round(size / 92));
       cols = Math.floor(size / cell);
       rows = cols;
-      crop = {
-        sx: img.naturalWidth * CROP.x,
-        sy: img.naturalHeight * CROP.y,
-        sw: img.naturalWidth * CROP.w,
-        sh: img.naturalHeight * CROP.h,
-      };
 
       const sample = document.createElement("canvas");
       sample.width = cols;
@@ -87,14 +79,14 @@ export default function GlyphPortrait({ src, alt }: Props) {
       const sctx = sample.getContext("2d", { willReadFrequently: true });
       if (!sctx) return;
       sctx.imageSmoothingQuality = "high";
-      sctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, cols, rows);
+      sctx.drawImage(photo, 0, 0, cols, rows);
       const data = sctx.getImageData(0, 0, cols, rows).data;
 
       // A blurred copy for local contrast: shrink, then scale back up.
       const tiny = document.createElement("canvas");
       const tw = Math.max(2, Math.round(cols / 9));
       tiny.width = tiny.height = tw;
-      const tctx = tiny.getContext("2d");
+      const tctx = tiny.getContext("2d", { willReadFrequently: true });
       const blurC = document.createElement("canvas");
       blurC.width = cols;
       blurC.height = rows;
@@ -146,7 +138,7 @@ export default function GlyphPortrait({ src, alt }: Props) {
     };
 
     const setFont = () => {
-      lctx.font = `${Math.round(cell * 1.18)}px "Fragment Mono", ui-monospace, monospace`;
+      lctx.font = `${Math.round(cell * 1.18)}px ${mono}, ui-monospace, monospace`;
       lctx.textAlign = "center";
       lctx.textBaseline = "middle";
     };
@@ -196,13 +188,13 @@ export default function GlyphPortrait({ src, alt }: Props) {
     const render = () => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(layer, 0, 0);
-      if (lens.r > 0.5) {
+      if (photo && lens.r > 0.5) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.save();
         ctx.beginPath();
         ctx.arc(lens.x, lens.y, lens.r, 0, Math.PI * 2);
         ctx.clip();
-        ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, size, size);
+        ctx.drawImage(photo, 0, 0, size, size);
         ctx.restore();
         if (lens.r < size * 0.9) {
           ctx.beginPath();
@@ -280,29 +272,29 @@ export default function GlyphPortrait({ src, alt }: Props) {
     canvas.addEventListener("pointerdown", onDown);
 
     const ro = new ResizeObserver(() => {
-      if (!img.complete) return;
+      // It also reports once when it starts watching.
+      if (Math.round(wrap.clientWidth) === size) return;
       build();
       render();
     });
 
     const start = async () => {
-      try {
-        await document.fonts.load('10px "Fragment Mono"');
-      } catch {
-        /* fall back to the monospace stack */
-      }
+      const font = document.fonts.load(`10px ${mono}`).catch(() => undefined); // or the monospace stack
+      photo = await decoded(src).catch(() => null);
+      await font;
+      if (gone || !photo) return;
       build();
       introStart = performance.now();
       ro.observe(wrap);
       kick();
     };
 
-    if (img.complete) start();
-    else img.onload = start;
+    void start();
 
     (canvas as HTMLCanvasElement & { __kick?: () => void }).__kick = kick;
 
     return () => {
+      gone = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
       canvas.removeEventListener("pointermove", onMove);

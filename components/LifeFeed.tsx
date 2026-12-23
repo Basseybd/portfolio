@@ -35,7 +35,7 @@ export default function LifeFeed({ photos, seeAll, lens }: { photos: Photo[]; se
                 <img
                   src={photoSrc(p.slug, 1200)}
                   srcSet={photoSrcSet(p)}
-                  sizes="(min-width: 640px) 46vw, 92vw"
+                  sizes="(min-width: 640px) 46vw, min(92vw, 266px)"
                   width={p.width}
                   height={p.height}
                   alt={p.alt}

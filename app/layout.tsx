@@ -1,14 +1,39 @@
 import type React from "react";
 import type { Metadata, Viewport } from "next";
-import "@fontsource/shippori-mincho/latin-400.css";
-import "@fontsource/shippori-mincho/latin-500.css";
-import "@fontsource/zen-kaku-gothic-new/latin-400.css";
-import "@fontsource/zen-kaku-gothic-new/latin-500.css";
-import "@fontsource/zen-kaku-gothic-new/latin-700.css";
-import "@fontsource/fragment-mono/400.css";
+import localFont from "next/font/local";
 import "./globals.css";
 import { WorldTransitionProvider } from "@/components/transition/WorldTransition";
 import { site } from "@/lib/content";
+
+// Served from this site. While one is on its way the text shows in a system font stretched
+// to the same size, so nothing moves when it lands. Not preloaded: on a slow phone that
+// held back the first paint.
+const display = localFont({
+  src: [
+    { path: "../node_modules/@fontsource/shippori-mincho/files/shippori-mincho-latin-400-normal.woff2", weight: "400" },
+    { path: "../node_modules/@fontsource/shippori-mincho/files/shippori-mincho-latin-500-normal.woff2", weight: "500" },
+  ],
+  variable: "--font-display",
+  preload: false,
+  adjustFontFallback: "Times New Roman",
+});
+const sans = localFont({
+  src: [
+    { path: "../node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-latin-400-normal.woff2", weight: "400" },
+    { path: "../node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-latin-500-normal.woff2", weight: "500" },
+    { path: "../node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-latin-700-normal.woff2", weight: "700" },
+  ],
+  variable: "--font-sans",
+  preload: false,
+  adjustFontFallback: "Arial",
+});
+const mono = localFont({
+  src: "../node_modules/@fontsource/fragment-mono/files/fragment-mono-latin-400-normal.woff2",
+  weight: "400",
+  variable: "--font-mono",
+  preload: false,
+  adjustFontFallback: false,
+});
 
 const title = "Bassey Duke | AI-focused Senior Software Engineer";
 const description =
@@ -51,7 +76,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
       </head>

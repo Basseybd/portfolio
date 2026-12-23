@@ -77,7 +77,7 @@ export default function PrintsTable({
           near.disconnect();
         }
       },
-      { rootMargin: "600px 0px" },
+      { rootMargin: "250% 0px" },
     );
     const seen = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.15 });
     near.observe(el);
@@ -102,8 +102,7 @@ export default function PrintsTable({
     if (active && ready) setStarted(true);
   }, [active, ready]);
 
-  // The grid swaps out the moment the drop starts, so the two never show at
-  // once. A keyboard user on the grid link keeps it until they move on.
+  // The grid fades as the first print leaves the top of the frame. A keyboard user on the grid link keeps it until they move on.
   const showScene = started && !failed;
   const hideGrid = showScene && !gridFocused;
 
@@ -113,7 +112,7 @@ export default function PrintsTable({
         <div
           onFocus={() => setGridFocused(true)}
           onBlur={() => setGridFocused(false)}
-          className={`absolute inset-0 flex items-center ${hideGrid ? "pointer-events-none opacity-0" : "opacity-100"}`}
+          className={`absolute inset-0 flex items-center transition-opacity duration-200 ${hideGrid ? "pointer-events-none opacity-0" : "opacity-100"}`}
           aria-hidden={hideGrid || undefined}
           inert={hideGrid || undefined}
         >

@@ -8,7 +8,7 @@ import { COLS, ROWS, STEP, createWorld, flick, pick, step, toss, type Table, typ
 export type ScenePrint = { src: string; width: number; height: number };
 
 type Options = {
-  prints: { at: number; ratio: number; image: HTMLImageElement }[];
+  prints: { at: number; ratio: number; image: ImageBitmap | HTMLImageElement }[];
   /** The box the table fills. Listens for the pointer. */
   box: HTMLElement;
   canvas: HTMLCanvasElement;
@@ -80,29 +80,41 @@ const WEIGHTS = (() => {
 })();
 
 // A white bordered print: paper with the photo inset, like a lab print.
-function printTexture(img: HTMLImageElement, ratio: number) {
+function printTexture(img: ImageBitmap | HTMLImageElement, ratio: number) {
   const w = 640;
   const h = Math.round(w * ratio);
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const g = c.getContext("2d")!;
+  // Kept in memory rather than on the graphics card, so handing it over is one quick copy.
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  const [nw, nh] = "naturalWidth" in img ? [img.naturalWidth, img.naturalHeight] : [img.width, img.height];
   g.fillStyle = PAPER;
   g.fillRect(0, 0, w, h);
   const pad = Math.round(w * 0.05);
   const iw = w - pad * 2;
   const ih = h - pad * 2;
-  const s = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
+  const s = Math.max(iw / nw, ih / nh);
   const sw = iw / s;
   const sh = ih / s;
-  g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, pad, pad, iw, ih);
+  g.drawImage(img, (nw - sw) / 2, (nh - sh) / 2, sw, sh, pad, pad, iw, ih);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
 }
 
-export function createScene({ prints, box, canvas, bleed, spread, fine, onOpen, onFail }: Options) {
+// Hands the page back between steps, so setting up never holds a frame for long.
+const breathe = () =>
+  new Promise<void>((done) => {
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => done(), { timeout: 120 });
+    else window.setTimeout(done, 16);
+  });
+
+export type PrintScene = { run: (on: boolean) => void; dispose: () => void };
+
+/** Resolves once everything is on the graphics card, so the first throw runs at full speed. */
+export async function createScene({ prints, box, canvas, bleed, spread, fine, onOpen, onFail }: Options, live: () => boolean): Promise<PrintScene | null> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -114,10 +126,11 @@ export function createScene({ prints, box, canvas, bleed, spread, fine, onOpen, 
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(-3.5, 14, -3.5);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(2048);
+  // A quarter of the shadow work on phones and tablets, with the same softness.
+  sun.shadow.mapSize.setScalar(fine ? 2048 : 1024);
   sun.shadow.bias = -0.0014;
   sun.shadow.normalBias = 0.05;
-  sun.shadow.radius = 5;
+  sun.shadow.radius = fine ? 5 : 2.5;
   scene.add(sun);
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: spread ? 0.34 : 0.5 }));
@@ -202,7 +215,6 @@ export function createScene({ prints, box, canvas, bleed, spread, fine, onOpen, 
     geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     geo.setIndex(index);
     const face = new THREE.MeshStandardMaterial({
-      map: printTexture(p.image, p.ratio),
       roughness: 0.6,
       side: THREE.FrontSide,
       shadowSide: THREE.DoubleSide,
@@ -459,11 +471,7 @@ export function createScene({ prints, box, canvas, bleed, spread, fine, onOpen, 
   sized.observe(box);
   sized.observe(document.documentElement);
 
-  // Set the shaders up and draw the empty table, so the first throw doesn't stutter.
-  renderer.compile(scene, camera);
-  renderer.render(scene, camera);
-
-  return {
+  const made: PrintScene = {
     /** Draw and move, or hold still (off screen, tab hidden). */
     run(on: boolean) {
       running = on;
@@ -499,4 +507,28 @@ export function createScene({ prints, box, canvas, bleed, spread, fine, onOpen, 
       renderer.dispose();
     },
   };
+
+  // Everything the first throw needs, one small step at a time: the photos, the shaders,
+  // then one draw with every print in the scene and nothing yet to see of it.
+  try {
+    for (let i = 0; i < sheets.length; i++) {
+      await breathe();
+      if (!live()) return made.dispose(), null;
+      const map = printTexture(prints[i].image, prints[i].ratio);
+      renderer.initTexture(map);
+      sheets[i].face.map = map;
+      sheets[i].face.needsUpdate = true;
+    }
+    for (const m of sheets) m.front.visible = m.back.visible = true;
+    await breathe();
+    if (!live()) return made.dispose(), null;
+    await renderer.compileAsync(scene, camera);
+    if (!live()) return made.dispose(), null;
+    renderer.render(scene, camera);
+    for (const m of sheets) m.front.visible = m.back.visible = m.drawn;
+  } catch (e) {
+    made.dispose();
+    throw e;
+  }
+  return made;
 }

@@ -5,6 +5,7 @@ import CutIn from "@/components/CutIn";
 import Lightbox from "@/components/Lightbox";
 import { WorldLink } from "@/components/transition/WorldTransition";
 import { photoSrc, photoSrcSet, type Photo } from "@/lib/content";
+import { decoded } from "@/lib/decoded";
 import { loaded, pixelChange, type Side } from "@/lib/pixelChange";
 
 // The favorites, one at a time, on wide screens (phones get LifeFeed).
@@ -95,10 +96,40 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
       return Math.abs(raw - to) > 0.5 + HYS ? Math.round(raw) : to;
     };
 
+    // The photo that's up and its neighbors are kept unpacked at the size they show, so a
+    // change starts without a stutter. The rest are let go.
+    const unpacked = new Map<number, { w: number; img?: Side["img"] }>();
+    const shut = (img?: Side["img"]) => img && "close" in img && img.close();
+    const unpack = (i: number) => {
+      const card = cards.current[i];
+      const img = card?.querySelector("img");
+      if (!card || !loaded(img) || !card.offsetWidth || unpacked.get(i)?.w === card.offsetWidth) return;
+      shut(unpacked.get(i)?.img);
+      const slot: { w: number; img?: Side["img"] } = { w: card.offsetWidth };
+      unpacked.set(i, slot);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      void decoded(img.currentSrc, card.offsetWidth * dpr, card.offsetHeight * dpr)
+        .catch(() => img)
+        .then((photo) => {
+          if (unpacked.get(i) !== slot) return shut(photo);
+          slot.img = photo;
+          if (i === to || i === shown) kick();
+        });
+    };
+    const keep = (i: number) => {
+      for (const j of [i, i + 1, i - 1]) unpack(j);
+      unpacked.forEach((slot, j) => {
+        if (Math.abs(j - i) <= 1 || j === shown) return;
+        shut(slot.img);
+        unpacked.delete(j);
+      });
+    };
+
     // At rest the photo is a real image; the canvas only covers it during a change.
     const rest = (i: number) => {
       shown = i;
       run = null;
+      keep(i);
       cards.current.forEach((card, j) => {
         if (card) card.style.visibility = j === i ? "visible" : "hidden";
       });
@@ -114,8 +145,8 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
     };
     const side = (i: number): Side | null => {
       const card = cards.current[i];
-      const img = card?.querySelector("img");
-      return card && loaded(img) ? { img, x: card.offsetLeft, y: card.offsetTop, w: card.offsetWidth, h: card.offsetHeight } : null;
+      const img = unpacked.get(i)?.img;
+      return card && img ? { img, x: card.offsetLeft, y: card.offsetTop, w: card.offsetWidth, h: card.offsetHeight } : null;
     };
 
     const begin = (now: number) => {
@@ -126,8 +157,12 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
         img.addEventListener("error", kick, { once: true });
         return false;
       }
+      unpack(shown);
+      unpack(to);
       const a = side(shown);
       const b = side(to);
+      // Being unpacked: kick() comes when it's done, a few frames from now.
+      if ((!a && unpacked.has(shown)) || (!b && unpacked.has(to))) return false;
       const burst = Math.min(shown, to) === 0;
       const me = burst ? (shown === 0 ? a : b) : null;
       const draw =
@@ -213,11 +248,21 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
     pick();
     if (bar.current) bar.current.style.transform = `scaleX(${n > 1 ? raw / (n - 1) : 1})`;
     setReady(true);
+    // The files land after this runs, so unpack the ones nearby as they do.
+    const landed = (e: Event) => {
+      const i = cards.current.findIndex((card) => card?.contains(e.target as Node));
+      if (Math.abs(i - to) <= 1) unpack(i);
+    };
+    const stage = pin.current;
+    stage?.addEventListener("load", landed, true);
     const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
     inputs.forEach((e) => window.addEventListener(e, touched, { passive: true }));
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
+      stage?.removeEventListener("load", landed, true);
+      unpacked.forEach((slot) => shut(slot.img));
+      unpacked.clear();
       inputs.forEach((e) => window.removeEventListener(e, touched));
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);

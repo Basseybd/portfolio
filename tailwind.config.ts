@@ -20,9 +20,9 @@ const config: Config = {
         steel: "#4A4D50",
       },
       fontFamily: {
-        display: ["'Shippori Mincho'", "'Hiragino Mincho ProN'", "Georgia", "serif"],
-        sans: ["'Zen Kaku Gothic New'", "system-ui", "sans-serif"],
-        mono: ["'Fragment Mono'", "ui-monospace", "monospace"],
+        display: ["var(--font-display)", "'Hiragino Mincho ProN'", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       maxWidth: { page: "84rem" },
     },

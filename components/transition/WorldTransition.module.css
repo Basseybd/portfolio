@@ -22,6 +22,18 @@
   cursor: progress;
 }
 
+/* The one-move version: the page holds still under a live picture of itself, and only
+   the pixels run over it. */
+:global(html[data-world-sweep]) .root {
+  view-transition-name: world-pixels;
+}
+:global(html[data-world-sweep]) .front {
+  visibility: hidden;
+}
+:global(html[data-world-sweep]) .root[data-phase] .pixels {
+  visibility: visible;
+}
+
 .pixels {
   position: absolute;
   inset: 0;

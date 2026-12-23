@@ -1,3 +1,4 @@
+import { preload } from "react-dom";
 import CutIn from "@/components/CutIn";
 import GlyphPortrait from "@/components/GlyphPortrait";
 import { portrait, site } from "@/lib/content";
@@ -7,6 +8,8 @@ import { portrait, site } from "@/lib/content";
 // wider than the page it comes in to the page's right margin, so on a big monitor it
 // stays beside the name instead of drifting off to the edge.
 export default function Hero() {
+  // On its way before the scripts are, so the portrait starts sooner.
+  preload(portrait.src, { as: "fetch", crossOrigin: "anonymous" });
   return (
     <section
       id="top"
@@ -47,7 +50,7 @@ export default function Hero() {
         </div>
       </div>
 
-      <GlyphPortrait src={portrait.srcSmall} alt={portrait.alt} />
+      <GlyphPortrait src={portrait.src} alt={portrait.alt} />
     </section>
   );
 }
