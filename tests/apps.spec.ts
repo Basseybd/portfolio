@@ -32,7 +32,7 @@ test("the TestFlight form sends the name, email and picked apps", async ({ page 
   await expect(form.getByRole("status")).toContainText("Got it.");
   await expect(form.getByRole("status")).toBeFocused();
   expect(sent).toHaveLength(1);
-  for (const part of ["Test", "Person", "test@example.com", "Scuff, Spritzy", "TestFlight invite request"]) {
+  for (const part of ["Test", "Person", "test@example.com", "Scuff, Santal", "TestFlight invite request"]) {
     expect(sent[0]).toContain(part);
   }
 });
@@ -50,7 +50,7 @@ test("a failed send says so and gives the email", async ({ page }) => {
 test("no app picked means nothing to send", async ({ page }) => {
   await page.goto("/work#apps", { waitUntil: "networkidle" });
   const form = page.locator("#testflight");
-  for (const name of ["Scuff", "Slather", "Spritzy"]) await form.getByLabel(name).uncheck();
+  for (const name of ["Scuff", "Slather", "Santal"]) await form.getByLabel(name).uncheck();
   await expect(form.getByRole("button", { name: "Ask for an invite" })).toBeDisabled();
 });
 
@@ -79,18 +79,17 @@ test("without scripts the form still posts, and never puts details in the addres
   await context.close();
 });
 
-// Spritzy's and Scuff's demos live on their own sites. Tests answer for them, so they never
-// depend on those sites.
+// The demos live on the apps' own sites. Tests answer for them, so they never depend on
+// those sites.
 async function demoSites(page: Page) {
-  await page.route("https://scuff-public.vercel.app/**", (route) =>
-    route.fulfill({ path: "public/apps/scuff-demo.mp4", contentType: "video/mp4" }),
-  );
-  await page.route("https://top-notes-woad.vercel.app/**", (route) =>
-    route.fulfill({ path: "public/apps/slather-demo.mp4", contentType: "video/mp4" }),
-  );
+  for (const [host, slug] of [["scuff-public", "scuff"], ["slather-app", "slather"], ["santal-app", "santal"]]) {
+    await page.route(`https://${host}.vercel.app/**`, (route) =>
+      route.fulfill({ path: `public/apps/${slug}-demo.mp4`, contentType: "video/mp4" }),
+    );
+  }
 }
 
-const names = ["Scuff", "Slather", "Spritzy"];
+const names = ["Scuff", "Slather", "Santal"];
 
 async function atPhone(page: Page) {
   await page.goto("/work", { waitUntil: "networkidle" });
@@ -123,7 +122,7 @@ test("picking an app opens it in the phone, and the next one takes its place", a
       await expect(phone.locator(`[data-app="${other.toLowerCase()}"] .app-live`)).toHaveCSS("visibility", "hidden");
     }
   }
-  const close = page.getByRole("button", { name: "Close Spritzy" });
+  const close = page.getByRole("button", { name: "Close Santal" });
   expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await close.click();
   await expect(phone).toHaveAttribute("data-open", "");
@@ -154,9 +153,9 @@ test("the icons on the phone open too, a click on the app closes it, and it stay
   await expect(phone).toHaveAttribute("data-open", "");
 
   // The app's row opens it and closes it again.
-  const row = page.getByRole("button", { name: "Open Spritzy in the phone" });
+  const row = page.getByRole("button", { name: "Open Santal in the phone" });
   await row.click();
-  await expect(phone).toHaveAttribute("data-open", "spritzy");
+  await expect(phone).toHaveAttribute("data-open", "santal");
   await page.waitForTimeout(700);
   await row.click();
   await expect(phone).toHaveAttribute("data-open", "");
@@ -199,7 +198,7 @@ test("left alone, the middle app opens by itself once, and stops when it's scrol
 });
 
 test("app icons load", async ({ page }) => {
-  for (const slug of ["scuff", "slather", "spritzy"]) {
+  for (const slug of ["scuff", "slather", "santal"]) {
     const icon = await page.request.get(`/app-icon/${slug}`);
     expect(icon.ok()).toBe(true);
     expect(icon.headers()["content-type"]).toMatch(/^image\//);
@@ -216,13 +215,13 @@ test("when Scuff's own site doesn't answer, the copy here plays", async ({ page 
 });
 
 test("a demo that can't load leaves its still up", async ({ page }) => {
-  await page.route("https://top-notes-woad.vercel.app/**", (route) => route.abort());
+  await page.route(/santal.*\.mp4$/, (route) => route.abort());
   const { phone, video } = await atPhone(page);
-  await page.getByRole("button", { name: "Open Spritzy in the phone" }).click();
-  await expect(phone).toHaveAttribute("data-open", "spritzy");
+  await page.getByRole("button", { name: "Open Santal in the phone" }).click();
+  await expect(phone).toHaveAttribute("data-open", "santal");
   await page.waitForTimeout(600);
-  await expect(video("Spritzy")).toHaveCSS("opacity", "0");
-  await expect(page.getByAltText(/^Spritzy asking/)).toBeVisible();
+  await expect(video("Santal")).toHaveCSS("opacity", "0");
+  await expect(page.getByAltText(/^Santal asking/)).toBeVisible();
 });
 
 test("with reduced motion nothing opens until it's picked", async ({ browser }) => {
