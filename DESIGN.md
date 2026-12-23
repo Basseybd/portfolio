@@ -89,9 +89,9 @@ bursts once per page load too. The favicon, home screen and Android icons in
   top left to the bottom right, hold one solid color, then turn away in the same
   order (`WorldTransition`).
 - The apps share one phone (`AppPhone`). Its home screen holds every icon, along the
-  bottom, over a photo of the East River, with the pixel hand big above them. Hover or tap an icon, or its row in the list, and the app opens
+  bottom, over a photo of the East River, with the hint and a small pixel arrow above them. Hover or tap an icon, or its row in the list, and the app opens
   out of its icon and plays from the start; the next one opens over it. Left alone,
-  the pixel hand taps the middle app once. A click on the open app, its row or Close
+  the middle app opens once. A click on the open app, its row or Close
   goes back.
   Icons come from `/app-icon/{slug}`, which follows each app's own site.
 - The nav has two worlds, Work and Life. Photos is part of Life: no link of its own

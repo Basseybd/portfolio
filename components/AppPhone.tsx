@@ -7,7 +7,7 @@ import type { App } from "@/lib/content";
 // One phone with every app on its home screen, next to a list of the same apps. Hover or
 // tap one, in either place, and its icon opens into the app and plays the recording.
 // Picking another opens it over the first while that one shrinks back into its icon.
-// Clicking an open app closes it. If nobody touches it, the hand taps the middle app
+// Clicking an open app closes it. If nobody touches it, the middle app opens
 // by itself, once.
 // With reduced motion nothing opens or plays until it's picked.
 
@@ -170,7 +170,7 @@ export default function AppPhone({ apps }: { apps: App[] }) {
                 loading="lazy"
                 decoding="async"
               />
-              <Hand />
+              <Hint />
               {apps.map((a, i) => (
                 <span key={a.slug} className="app-name" style={{ left: `${columns[i]}%` }}>
                   {a.name}
@@ -362,40 +362,30 @@ function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
   );
 }
 
-// A cartoon hand in pixels, tapping the icon in the middle.
+// An arrow in pixels, pointing down at the icons.
 const rows = [
-  "    oooooooooo  ",
-  "    oooooooooo  ",
-  "    XXXXXXXXXX  ",
-  "    X........X  ",
-  "   X.........X  ",
-  "   X..........X ",
-  "  X...........X ",
-  "  X............X",
-  " X.............X",
-  "X...X..........X",
-  "X..XX..X..X..X.X",
-  " XX X..X..X..X.X",
-  "    X..X..X..XX ",
-  "    X..X..XXX   ",
-  "    X..XXX      ",
-  "    X..X        ",
-  "    X..X        ",
-  "    X..X        ",
-  "    X..X        ",
-  "     XX         ",
+  "   ###   ",
+  "   ###   ",
+  "   ###   ",
+  "   ###   ",
+  "   ###   ",
+  "   ###   ",
+  "#########",
+  " ####### ",
+  "  #####  ",
+  "   ###   ",
+  "    #    ",
 ];
-const color: Record<string, string> = { X: "#141516", ".": "#F7F7F5", o: "#D3262F" };
 
-function Hand() {
+function Hint() {
   return (
-    <span className="app-hand">
+    <span className="app-hint">
       <span className="app-hint-mouse">Hover or click to open</span>
       <span className="app-hint-touch">Tap one to open</span>
-      <svg viewBox="0 0 16 20" shapeRendering="crispEdges">
-        {rows.flatMap((row, y) =>
-          row.split("").map((ch, x) => ch !== " " && <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={color[ch]} />),
-        )}
+      <svg viewBox="0 0 9 11" fill="currentColor" shapeRendering="crispEdges">
+        {rows.map((row, y) => (
+          <rect key={y} x={row.indexOf("#")} y={y} width={row.trim().length} height="1" />
+        ))}
       </svg>
     </span>
   );
