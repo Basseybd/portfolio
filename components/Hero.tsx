@@ -3,19 +3,21 @@ import GlyphPortrait from "@/components/GlyphPortrait";
 import { portrait, site } from "@/lib/content";
 
 // The portrait runs to the edge of the screen: full width at the top on phones,
-// a square as tall as the first screen on the right on wide ones.
+// a square as tall as the first screen on the right on wide ones. Once the screen is
+// wider than the page it comes in to the page's right margin, so on a big monitor it
+// stays beside the name instead of drifting off to the edge.
 export default function Hero() {
   return (
     <section
       id="top"
       aria-labelledby="hero-name"
-      className="flex flex-col-reverse md:grid md:grid-cols-[minmax(0,1fr)_min(58vw,max(34rem,calc(100svh-4rem)))] md:items-stretch"
+      className="flex flex-col-reverse md:grid md:grid-cols-[minmax(0,1fr)_min(58vw,max(34rem,calc(100svh-4rem)))] md:items-stretch min-[1480px]:mx-auto min-[1480px]:min-h-[calc(100svh-4rem)] min-[1480px]:max-w-page min-[1480px]:grid-cols-[minmax(0,1fr)_min(44.5rem,calc(100svh-7rem))] min-[1480px]:items-center min-[1480px]:gap-x-10 min-[1480px]:pr-12"
     >
-      {/* Same left gutter as .page, wide screens included. */}
-      <div className="page flex flex-col justify-center pt-5 md:mx-0 md:max-w-none md:py-12 md:pl-[2rem] lg:pl-[max(3rem,calc((100vw-84rem)/2+3rem))] md:pr-8 lg:pr-10">
+      {/* Same left gutter as .page. */}
+      <div className="page flex flex-col justify-center pt-5 md:mx-0 md:max-w-none md:py-12 md:pl-[2rem] lg:pl-[max(3rem,calc((100vw-84rem)/2+3rem))] md:pr-8 lg:pr-10 min-[1480px]:!pl-12 min-[1480px]:!py-6 min-[1480px]:!pr-0">
         <h1
           id="hero-name"
-          className="whitespace-nowrap font-display text-[clamp(3.1rem,15.2vw,7rem)] font-medium leading-[0.98] tracking-[-0.03em] md:text-[clamp(4.6rem,9vw,9rem)] md:leading-[0.9] max-md:[&>span]:inline"
+          className="whitespace-nowrap font-display text-[clamp(3.1rem,15.2vw,7rem)] font-medium leading-[0.98] tracking-[-0.03em] md:text-[clamp(4.6rem,min(9vw,17svh),9rem)] md:leading-[0.9] max-md:[&>span]:inline"
         >
           <CutIn lines={["Bassey", "Duke"]} />
         </h1>

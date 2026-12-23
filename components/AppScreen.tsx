@@ -11,6 +11,8 @@ import type { App } from "@/lib/content";
 // With reduced motion, or without scripts, the app is simply open on that still.
 export default function AppScreen({ app }: { app: App }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const iconRef = useRef<HTMLImageElement>(null);
+  const [edge, setEdge] = useState<string>();
   const [ready, setReady] = useState(false);
   const [showing, setShowing] = useState(false);
   // What the visitor last asked for. Null means they haven't touched it.
@@ -46,13 +48,39 @@ export default function AppScreen({ app }: { app: App }) {
     return () => seen.disconnect();
   }, [ready]);
 
+  // The color at the icon's corner, so a new icon brings its own.
+  useEffect(() => {
+    const icon = iconRef.current;
+    if (!icon) return;
+    let gone = false;
+    icon
+      .decode()
+      .then(() => {
+        const ctx = document.createElement("canvas").getContext("2d");
+        if (gone || !ctx) return;
+        ctx.drawImage(icon, 0, 0);
+        const [r, g, b] = Array.from(ctx.getImageData(1, 1, 1, 1).data);
+        setEdge(`rgb(${r} ${g} ${b})`);
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, []);
+
   const play = wanted ?? (!still && (canHover ? hover : near));
   // Before scripts run, and with reduced motion, there is no home screen to open from.
   const open = !app.demo || !ready || still || play;
 
-  // Every opening starts the recording over, like opening the app.
+  // Every opening starts the recording over, like opening the app. It rewinds once
+  // the app has closed, so the next opening never flashes the old frame.
   useEffect(() => {
-    if (play && !still && videoRef.current) videoRef.current.currentTime = 0;
+    const video = videoRef.current;
+    if (!video || play || still) return;
+    const rewind = window.setTimeout(() => {
+      video.currentTime = 0;
+    }, 500);
+    return () => window.clearTimeout(rewind);
   }, [play, still]);
 
   useEffect(() => {
@@ -89,34 +117,39 @@ export default function AppScreen({ app }: { app: App }) {
             <span className="app-name">{app.name}</span>
           </span>
           <div className="app-window">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/apps/${app.slug}-780.webp`}
-              srcSet={`/apps/${app.slug}-390.webp 390w, /apps/${app.slug}-780.webp 780w`}
-              sizes="(min-width: 1024px) 340px, (min-width: 768px) 30vw, 68vw"
-              width={780}
-              height={1688}
-              alt={app.alt}
-              loading="lazy"
-              decoding="async"
-              className="block h-auto w-full"
-            />
-            {ready && (
-              <video
-                ref={videoRef}
-                src={app.demo}
-                muted
-                loop
-                playsInline
-                preload="none"
-                aria-hidden
-                tabIndex={-1}
-                onPlaying={() => setShowing(true)}
-                className={`absolute inset-0 h-full w-full object-cover ${showing ? "" : "opacity-0"}`}
+            <div className="app-live">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/apps/${app.slug}-780.webp`}
+                srcSet={`/apps/${app.slug}-390.webp 390w, /apps/${app.slug}-780.webp 780w`}
+                sizes="(min-width: 1024px) 340px, (min-width: 768px) 30vw, 68vw"
+                width={780}
+                height={1688}
+                alt={app.alt}
+                loading="lazy"
+                decoding="async"
+                className="block h-auto w-full"
               />
-            )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/apps/${app.slug}-icon.webp`} width={192} height={192} alt="" loading="lazy" decoding="async" className="app-icon" />
+              {ready && (
+                <video
+                  ref={videoRef}
+                  src={app.demo}
+                  muted
+                  loop
+                  playsInline
+                  preload="none"
+                  aria-hidden
+                  tabIndex={-1}
+                  onPlaying={() => setShowing(true)}
+                  className={`absolute inset-0 h-full w-full object-cover ${showing ? "" : "opacity-0"}`}
+                />
+              )}
+            </div>
+            {/* The icon, with its own edge color filling the rest of the window. */}
+            <span aria-hidden className="app-cover" style={{ backgroundColor: edge }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img ref={iconRef} src={`/app-icon/${app.slug}`} width={192} height={192} alt="" decoding="async" />
+            </span>
           </div>
         </div>
       </div>

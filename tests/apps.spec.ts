@@ -132,6 +132,23 @@ for (const name of demos) {
   });
 }
 
+test("app icons load, and a closed app leaves nothing behind its icon", async ({ page, isMobile }) => {
+  for (const slug of ["scuff", "slather", "spritzy"]) {
+    const icon = await page.request.get(`/app-icon/${slug}`);
+    expect(icon.ok()).toBe(true);
+    expect(icon.headers()["content-type"]).toMatch(/^image\//);
+  }
+  expect((await page.request.get("/app-icon/nope")).status()).toBe(404);
+  if (isMobile) return;
+  await spritzy(page);
+  await page.goto("/work", { waitUntil: "networkidle" });
+  const phone = page.locator("#apps .app-phone").first();
+  await phone.hover();
+  await expect(phone.locator(".app-live")).toHaveCSS("visibility", "visible");
+  await page.mouse.move(2, 300);
+  await expect(phone.locator(".app-live")).toHaveCSS("visibility", "hidden");
+});
+
 test("a demo that can't load leaves its still up", async ({ page }) => {
   await page.route("https://top-notes-woad.vercel.app/**", (route) => route.abort());
   await page.goto("/work", { waitUntil: "networkidle" });

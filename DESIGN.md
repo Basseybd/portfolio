@@ -90,10 +90,15 @@ bursts once per page load too. The favicon, home screen and Android icons in
   order (`WorldTransition`).
 - App phones rest on a home screen with the app's icon. Hover opens the app out of
   its icon and plays the recording from the start; leaving closes it. A click or the
-  button holds it open. On touch it opens by itself in view (`AppScreen`).
+  button holds it open. On touch it opens by itself in view (`AppScreen`). A cartoon
+  pixel hand points at them and says how (`AppPointer`).
+  Icons come from `/app-icon/{slug}`, which follows each app's own site.
 - The nav has two worlds, Work and Life. Photos is part of Life: no link of its own
   in the main nav, Life is lit on `/photos`, and `/life` and the footer link there.
 - On `/life` the photo sits on the page's right margin, to balance the bio.
+- On `/work` the portrait runs to the screen edge up to 1480px wide. Past that it comes
+  in to the page's right margin, centered beside the name (Bassey saw it drift away on
+  a big monitor).
 - The photo viewer pinches, double taps and drags like a phone's own.
 - Interrupted motion carries on from where it is, never restarts.
 - Images come from `public/photos/{slug}-{640|1200|1620|2400}.webp` via

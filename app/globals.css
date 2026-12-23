@@ -269,18 +269,32 @@ body:has(.life-page) {
 .app-window {
   --open: cubic-bezier(0.22, 1, 0.3, 1);
   position: relative;
-  clip-path: inset(0 0 0 0 round 0);
+  clip-path: inset(0 0 0 0 round 2rem);
   transition: transform 0.62s var(--open), clip-path 0.62s var(--open);
 }
-.app-icon {
+.app-cover {
   position: absolute;
-  left: 0;
-  top: 50%;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 0.22s linear 0.05s;
+}
+/* Under the icon the app itself is gone, not just covered. Otherwise its white screen
+   shows as a hairline round the icon, and bits of the video can stay behind. */
+.app-phone[data-open="false"] .app-live {
+  visibility: hidden;
+  transition: visibility 0s 0.18s;
+}
+.app-cover img {
   width: 100%;
   height: auto;
-  transform: translateY(-50%);
+  transition: opacity 0.16s linear;
+}
+/* The drawing goes before its color does, so it never hangs over the app like a ghost. */
+.app-phone[data-open="true"] .app-cover img {
   opacity: 0;
-  transition: opacity 0.11s linear;
+  transition-duration: 0.12s;
 }
 .app-phone[data-open="false"] .app-window {
   transform: scale(0.32);
@@ -288,18 +302,83 @@ body:has(.life-page) {
   clip-path: inset(26.9% 0 26.9% 0 round 22cqw);
   transition-duration: 0.46s;
 }
-.app-phone[data-open="false"] .app-icon {
+.app-phone[data-open="false"] .app-cover {
   opacity: 1;
-  transition: opacity 0.18s linear 0.2s;
+  transition: opacity 0.16s linear;
 }
 .app-phone[data-open="true"] .app-name {
   opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .app-window,
-  .app-icon,
+  .app-live,
+  .app-cover,
+  .app-cover img,
   .app-name {
     transition: none;
+  }
+}
+
+/* The hand pointing at the app phones (AppPointer). Above the row on a phone; on wide
+   screens in the gap over the middle one, which sits lowest. */
+.app-pointer {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.app-pointer p {
+  max-width: 11rem;
+}
+.app-pointer[data-on] svg {
+  animation: app-point 2.8s steps(1) infinite;
+}
+div:has(> .apps-row .app-phone:hover) > .app-pointer svg {
+  animation: none;
+}
+.app-pointer-touch {
+  display: none;
+}
+@media (hover: none) {
+  .app-pointer-mouse {
+    display: none;
+  }
+  .app-pointer-touch {
+    display: inline;
+  }
+}
+@media (min-width: 768px) {
+  .app-pointer {
+    position: absolute;
+    top: 0;
+    left: calc((100% + clamp(2.5rem, 5vw, 4.5rem)) / 3);
+    width: calc((100% - 2 * clamp(2.5rem, 5vw, 4.5rem)) / 3);
+    margin: 0;
+    padding-left: 0.75rem;
+  }
+}
+/* Whole pixels of the drawing (4px each), so it stays on its grid. */
+@keyframes app-point {
+  0%,
+  12%,
+  24%,
+  100% {
+    transform: translateY(0);
+  }
+  6%,
+  18% {
+    transform: translateY(8px);
+  }
+  3%,
+  9%,
+  15%,
+  21% {
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-pointer[data-on] svg {
+    animation: none;
   }
 }
 

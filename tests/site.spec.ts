@@ -149,6 +149,16 @@ test("a page change covers the screen and opens the page", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
+test("on a big monitor the portrait stays beside the name", async ({ page, isMobile }) => {
+  test.skip(isMobile, "wide screens only");
+  await page.setViewportSize({ width: 2560, height: 1108 });
+  await page.goto("/work", { waitUntil: "networkidle" });
+  const name = (await page.locator("#hero-name").boundingBox())!;
+  const photo = (await page.locator("#top canvas").first().boundingBox())!;
+  const middle = (name.x + photo.x + photo.width) / 2;
+  expect(Math.abs(middle - 1280)).toBeLessThan(20);
+});
+
 test("photos live inside Life in the nav", async ({ page, isMobile }) => {
   await page.goto("/photos", { waitUntil: "networkidle" });
   if (isMobile) await page.locator("header button").first().click();
