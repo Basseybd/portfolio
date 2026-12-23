@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { createScene, type ScenePrint } from "./scene";
+import { decoded } from "@/lib/decoded";
+import { createScene, type PrintScene, type ScenePrint } from "./scene";
 
 export type { ScenePrint };
 
@@ -23,19 +24,10 @@ type Props = {
   onFail: () => void;
 };
 
-const load = (src: string) =>
-  new Promise<HTMLImageElement>((res, rej) => {
-    const i = new Image();
-    i.decoding = "async";
-    i.onload = () => res(i);
-    i.onerror = rej;
-    i.src = src;
-  });
-
 export default function PrintsScene({ prints, stepping, fine, spread = false, onOpen, onReady, onFail }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const holder = useRef<HTMLDivElement>(null);
-  const scene = useRef<ReturnType<typeof createScene> | null>(null);
+  const scene = useRef<PrintScene | null>(null);
   const on = useRef(stepping);
   const opened = useRef(onOpen);
 
@@ -48,7 +40,7 @@ export default function PrintsScene({ prints, stepping, fine, spread = false, on
     // A fresh canvas each time: a WebGL context can't be taken up again once it's gone.
     const canvas = document.createElement("canvas");
     canvas.className = "pointer-events-none absolute max-w-none";
-    void Promise.allSettled(prints.map((p) => load(p.src))).then((list) => {
+    void Promise.allSettled(prints.map((p) => decoded(p.src))).then(async (list) => {
       if (!live || !box.current || !holder.current) return;
       // A photo that fails to load is left off the table; only all failing is a failure.
       const loaded = list.flatMap((r, i) =>
@@ -58,7 +50,7 @@ export default function PrintsScene({ prints, stepping, fine, spread = false, on
       const el = box.current;
       holder.current.append(canvas);
       try {
-        scene.current = createScene({
+        const made = await createScene({
           prints: loaded,
           box: el,
           canvas,
@@ -74,10 +66,14 @@ export default function PrintsScene({ prints, stepping, fine, spread = false, on
           },
           onOpen: spread ? (i) => opened.current?.(i) : undefined,
           onFail: () => live && onFail(),
-        });
+        }, () => live);
+        if (!made) return;
+        scene.current = made;
       } catch {
-        onFail();
+        if (live) onFail();
         return;
+      } finally {
+        for (const p of loaded) if ("close" in p.image) p.image.close();
       }
       onReady();
       scene.current.run(on.current);

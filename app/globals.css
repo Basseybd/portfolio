@@ -616,3 +616,18 @@ footer.dissolve::after { content: none; }
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 110px, #000 calc(100% - 40px), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 110px, #000 calc(100% - 40px), transparent);
 }
+
+/* Moving between Work, Life and Photos (WorldTransition): the old page stays put, the new
+   one is uncovered by a clip that the script moves, and the pixels run over both. */
+html[data-world-sweep]::view-transition-group(*),
+html[data-world-sweep]::view-transition-old(*),
+html[data-world-sweep]::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-world-sweep]::view-transition-old(world-pixels) {
+  display: none;
+}
+html[data-world-sweep]::view-transition-new(root) {
+  clip-path: polygon(0 0, 0 0, 0 0);
+}

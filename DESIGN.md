@@ -60,7 +60,9 @@ Never green UI. Never the old cream, terracotta, or burnt orange.
 - Display: Shippori Mincho 400/500 (`font-display`), including the door words.
 - Text: Zen Kaku Gothic New 400/500/700 (`font-sans`).
 - Data only (stacks, camera settings, counters): Fragment Mono (`font-mono`).
-- All fonts are self-hosted through Fontsource. Never load Google Fonts at runtime.
+- All fonts are self-hosted: Fontsource files through `next/font/local`, with stand-in
+  fonts sized to match so text doesn't jump. Never load Google Fonts at runtime, and
+  don't preload them: it holds back the first paint on a slow phone.
 
 ## The mark
 
@@ -85,9 +87,13 @@ bursts once per page load too. The favicon, home screen and Android icons in
 - The intro plays once per session, never on a client navigation, and can
   always be skipped with a tap or a key.
 - WebGL must fall back gracefully (show the image).
-- Page changes turn the screen over in big flat pixels, in a diagonal wave from the
-  top left to the bottom right, hold one solid color, then turn away in the same
-  order (`WorldTransition`).
+- Page changes are one continuous diagonal sweep of big flat pixels, top left to
+  bottom right, with the old page ahead of it and the new one behind it
+  (`WorldTransition`, on View Transitions). It never stops on a solid color. Browsers
+  without View Transitions, and slow connections, cover and then uncover instead.
+- Photos that move are unpacked off the main thread before they are needed
+  (`lib/decoded.ts`). Never draw a photo into a canvas straight from an `<img>` that is
+  still loading: it freezes the page. The 3D prints set themselves up in small steps.
 - The apps share one phone (`AppPhone`). Its home screen holds every icon, along the
   bottom, over a photo of the East River, with the hint and a small pixel arrow above them. Hover or tap an icon, or its row in the list, and the app opens
   out of its icon and plays from the start; the next one opens over it. Left alone,

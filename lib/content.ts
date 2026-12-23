@@ -19,10 +19,7 @@ export const site = {
 };
 
 export const portrait = {
-  src: "/bassey-duke.jpg",
-  srcSmall: "/bassey-duke-1200.jpg",
-  width: 2075,
-  height: 2075,
+  src: "/bassey-duke-portrait.webp",
   alt: "Bassey Duke smiling in a white shirt beside an orange globe lamp, photographed on film with flash",
   title: "Bassey Duke",
   caption: "Film scan, rendered in code",

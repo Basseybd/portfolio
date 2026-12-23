@@ -24,8 +24,9 @@ const place = (f: Frame) =>
     "--w-at": f.wide.at,
   }) as CSSProperties;
 const pct = (span: number) => Math.ceil((span / 60) * 100);
-// Phones get the frame's real width, capped so a 3x screen takes the 1620 file and not the 2400.
-const onPhone = (span: number) => (span === 60 ? "min(calc(100vw - 40px), 360px)" : "calc(50vw - 28px)");
+// Phones ask for two pixels per point, not three: half the download, and the full screen
+// view still loads the big file.
+const onPhone = (span: number) => (span === 60 ? "min(calc(100vw - 40px), 266px)" : "min(calc(50vw - 28px), 142px)");
 const sizesFor = (f: Frame) =>
   `(min-width: 1344px) ${Math.ceil((f.wide.span / 60) * 1272)}px, (min-width: 1024px) ${pct(f.wide.span)}vw, (min-width: 640px) ${pct(f.mid.span)}vw, ${onPhone(f.phone)}`;
 

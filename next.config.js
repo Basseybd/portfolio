@@ -51,6 +51,11 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers },
+      // Photos and app files keep their names when they change, so browsers hold on to them
+      // for a while and check for a new one in the background.
+      { source: "/photos/:file(.*\\.webp)", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
+      { source: "/bassey-duke-portrait.webp", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
+      { source: "/apps/:file(.*\\.(?:webp|mp4))", headers: [{ key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" }] },
       // Shared plans are other people's content: never indexed, never cached.
       {
         source: "/scuff/s/:path*",

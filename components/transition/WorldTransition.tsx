@@ -1,10 +1,12 @@
 "use client";
 
-// Carries a visitor from one world to the other. go() turns the screen over in
-// big flat pixels, top left to bottom right, in that world's color (graphite for
-// Work, the photo's own color for Life, the pale ground for Photos and home),
-// pushes the route while covered, then turns them away again once the new page
-// has rendered.
+// Carries a visitor from one world to the other. go() sends one band of big flat
+// pixels across the screen, top left to bottom right, in that world's color
+// (graphite for Work, the photo's own color for Life, the pale ground for Photos and
+// home). The page you're leaving is ahead of the band and the new one is behind it,
+// so it's one unbroken move. That takes the browser's view transitions, which hold a
+// picture of the old page. Without them the pixels cover the whole screen, the route
+// changes underneath, and they turn away again.
 //
 // Mount WorldTransitionProvider once, high in the tree, so it survives route
 // changes. Pages can listen for the "worldtransition:reveal" window event, or
@@ -43,6 +45,7 @@ type ContextValue = {
 
 const WorldTransitionContext = createContext<ContextValue | null>(null);
 
+const SWEEP_MS = 900;
 const COVER_MS = 620;
 const REVEAL_MS = 580;
 const FADE_IN_MS = 160;
@@ -61,6 +64,9 @@ type Run = {
   anims: Animation[];
   raf: number;
   draw: ((k: number, leaving: boolean) => void) | null;
+  /** Set during the one-move version: call it when the new page has rendered. */
+  landed?: () => void;
+  view?: Transition;
   detail: { world: World; color?: string };
 };
 
@@ -126,6 +132,64 @@ function tiles(canvas: HTMLCanvasElement, color: string) {
   };
 }
 
+// The one-move version: each pixel swings in, holds, and swings away as the band
+// passes. edge(k) is how far along the diagonal the new page has reached, in CSS
+// pixels of x + y; it always runs under pixels that are fully face on.
+function band(canvas: HTMLCanvasElement, color: string) {
+  const ctx = canvas.getContext("2d");
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (!ctx || !w || !h) return null;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const cell = Math.round(Math.max(36, Math.min(72, Math.sqrt(w * h) / 18)) * dpr);
+  const cols = Math.ceil(canvas.width / cell);
+  const rows = Math.ceil(canvas.height / cell);
+  const last = Math.max(1, cols + rows - 2);
+  const light = Array.from({ length: 9 }, (_, i) => mix(color, "#ffffff", 0.34 * (1 - i / 8)));
+  const SWING = 0.13; // of the move, for one pixel to turn in, and again to turn away
+  const HOLD = 0.05 + (2.4 / last) * 0.95; // face on: long enough to hide the edge under every pixel it crosses
+  const TURN = SWING * 2 + HOLD;
+  const SCATTER = 0.05;
+  const at = (c: number, r: number) => {
+    const s = Math.sin(c * 127.1 + r * 311.7) * 43758.5453;
+    return ((c + r) / last) * (1 - SCATTER) + (s - Math.floor(s)) * SCATTER;
+  };
+  const edge = (k: number) => {
+    const u = ((k - TURN / 2) / (1 - TURN) - SCATTER / 2) / (1 - SCATTER);
+    return Math.max(0, ((u * last + 1) * cell) / dpr);
+  };
+  const draw = (k: number) => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = k - at(c, r) * (1 - TURN);
+        if (t <= 0 || t >= TURN) continue;
+        const turn = clamp(Math.min(t, TURN - t) / SWING);
+        const face = Math.sin((turn * Math.PI) / 2);
+        if (face < 0.02) continue;
+        const full = face > 0.985;
+        const width = full ? cell + 1 : cell * face;
+        const height = full ? cell + 1 : cell * (0.72 + 0.28 * face);
+        ctx.fillStyle = light[Math.round(face * 8)];
+        ctx.fillRect(Math.round(c * cell + (cell - Math.min(cell, width)) / 2), Math.round(r * cell + (cell - Math.min(cell, height)) / 2), Math.round(width), Math.round(height));
+      }
+    }
+  };
+  return { draw, edge };
+}
+
+type Transition = { ready: Promise<void>; finished: Promise<void>; skipTransition: () => void };
+type ViewDocument = Document & { startViewTransition?: (update: () => Promise<void>) => Transition };
+
+// The page can't be touched while the browser waits for the new one, so a slow
+// connection gets the version that covers the screen first.
+const canSweep = () => {
+  const net = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType;
+  return typeof (document as ViewDocument).startViewTransition === "function" && (!net || net === "4g");
+};
+
 const nextFrames = (count: number) =>
   new Promise<void>((resolve) => {
     const step = (left: number) => (left <= 0 ? resolve() : requestAnimationFrame(() => step(left - 1)));
@@ -162,6 +226,8 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(r.timer);
       cancelAnimationFrame(r.raf);
       r.anims.forEach((a) => a.cancel());
+      r.landed?.();
+      r.view?.skipTransition();
     }
     run.current = null;
     const root = rootRef.current;
@@ -226,6 +292,61 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
     [reveal, router, setPhase],
   );
 
+  const sweep = useCallback(
+    async (href: string, r: Run, move: NonNullable<ReturnType<typeof band>>) => {
+      const html = document.documentElement;
+      move.draw(0);
+      setPhase("hold");
+      html.dataset.worldSweep = "";
+      const view = (document as ViewDocument).startViewTransition!(
+        () =>
+          new Promise<void>((resolve) => {
+            r.landed = resolve;
+            // The browser gives up at four seconds.
+            r.timer = window.setTimeout(resolve, 3500);
+            router.push(href);
+          }),
+      );
+      r.view = view;
+      try {
+        await view.ready;
+        if (run.current !== r) return;
+        window.clearTimeout(r.timer);
+        setPhase("reveal");
+        window.dispatchEvent(new CustomEvent("worldtransition:reveal", { detail: r.detail }));
+        const far = window.innerWidth + window.innerHeight * 1.5;
+        const page = html.animate(
+          { clipPath: ["polygon(0 0, 0px 0, 0 0px)", `polygon(0 0, ${far}px 0, 0 ${far}px)`] },
+          { duration: 1000, fill: "both", pseudoElement: "::view-transition-new(root)" },
+        );
+        page.pause();
+        r.anims.push(page);
+        await new Promise<void>((resolve) => {
+          const t0 = performance.now();
+          r.timer = window.setTimeout(resolve, SWEEP_MS + 600);
+          const tick = (now: number) => {
+            const k = clamp((now - t0) / SWEEP_MS);
+            move.draw(k);
+            page.currentTime = Math.min(1, move.edge(k) / far) * 1000;
+            if (k >= 1) resolve();
+            else r.raf = requestAnimationFrame(tick);
+          };
+          r.raf = requestAnimationFrame(tick);
+        });
+      } catch {
+        // Skipped by the browser (a hidden tab, a second one started): the new page is simply there.
+      }
+      r.view = undefined;
+      view.skipTransition();
+      delete html.dataset.worldSweep;
+      if (run.current === r) {
+        window.dispatchEvent(new CustomEvent("worldtransition:done", { detail: r.detail }));
+        reset();
+      }
+    },
+    [reset, router, setPhase],
+  );
+
   const go = useCallback(
     (href: string, options: GoOptions) => {
       if (run.current) return;
@@ -273,6 +394,11 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
       }
 
       root.removeAttribute("data-reduce");
+      const move = canSweep() ? band(canvas, color) : null;
+      if (move && r.to !== r.from) {
+        void sweep(href, r, move);
+        return;
+      }
       setPhase("cover");
 
       const draw = tiles(canvas, color);
@@ -297,7 +423,7 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
       // Frames stop in a hidden tab; the page still has to change.
       r.timer = window.setTimeout(land, COVER_MS + 600);
     },
-    [covered, router, setPhase],
+    [covered, router, setPhase, sweep],
   );
 
   // The new route has rendered once the pathname moves off where we started.
@@ -305,7 +431,8 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
     const r = run.current;
     if (!r || pathname === r.from) return;
     r.arrived = true;
-    if (r.covered) void reveal();
+    if (r.landed) r.landed();
+    else if (r.covered) void reveal();
   }, [pathname, reveal]);
 
   // Browser Back and Forward: the page arrives under a cover in its own material,
