@@ -170,20 +170,20 @@ test("photos live inside Life in the nav", async ({ page, isMobile }) => {
   await expect(page.getByRole("link", { name: /See all .*photos/ }).first()).toBeVisible();
 });
 
-test("the hand by the contact form follows the form", async ({ page }) => {
+test("the cat by the contact form follows the form", async ({ page }) => {
   await page.route("**/formspree.io/**", (r) =>
     r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"ok":true,"next":"/"}' }),
   );
   await page.goto("/work", { waitUntil: "networkidle" });
   const form = page.locator("#contact form");
-  const hand = page.locator("[data-hand]");
-  await expect(hand).toHaveAttribute("data-hand", "idle");
+  const cat = page.locator("[data-cat]");
+  await expect(cat).toHaveAttribute("data-cat", "idle");
   await form.getByLabel("Name").fill("Test");
-  await expect(hand).toHaveAttribute("data-hand", "typing");
+  await expect(cat).toHaveAttribute("data-cat", "typing");
   await form.getByLabel("Email").fill("test@example.com");
   await form.getByLabel("Message").fill("Hello");
   await form.getByRole("button", { name: "Send message" }).click();
-  await expect(hand).toHaveAttribute("data-hand", "done");
+  await expect(cat).toHaveAttribute("data-cat", "done");
 });
 
 for (const route of ["/work", "/life", "/photos"]) {
