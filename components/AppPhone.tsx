@@ -7,7 +7,8 @@ import type { App } from "@/lib/content";
 // One phone with every app on its home screen, next to a list of the same apps. Hover or
 // tap one, in either place, and its icon opens into the app and plays the recording.
 // Picking another opens it over the first while that one shrinks back into its icon.
-// If nobody touches it, the hand taps the first app by itself, once.
+// Clicking an open app closes it. If nobody touches it, the hand taps the middle app
+// by itself, once.
 // With reduced motion nothing opens or plays until it's picked.
 
 /** Where each icon sits on the home screen, as its center in percent of the width. */
@@ -26,6 +27,12 @@ export default function AppPhone({ apps }: { apps: App[] }) {
   // Closing leaves the cursor over an icon. It has to leave the phone before hovering counts again.
   const justClosed = useRef(false);
   const hoverTimer = useRef(0);
+  const openedAt = useRef(0);
+  const moved = useRef(false);
+  /** The app a hover is about to open. */
+  const pending = useRef<string | null>(null);
+  /** The app just closed from its row, which stays closed until the cursor leaves the row. */
+  const skip = useRef<string | null>(null);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -55,8 +62,13 @@ export default function AppPhone({ apps }: { apps: App[] }) {
 
   const show = useCallback((slug: string | null) => {
     window.clearTimeout(hoverTimer.current);
+    pending.current = null;
     setOpen((now) => {
-      if (now !== slug) setLast(now);
+      // Hovering an app that's already open changes nothing, so it isn't a new opening.
+      if (now !== slug) {
+        setLast(now);
+        openedAt.current = performance.now();
+      }
       return slug;
     });
   }, []);
@@ -65,26 +77,56 @@ export default function AppPhone({ apps }: { apps: App[] }) {
     if (!ready || still || touched || !settled) return;
     const timer = window.setTimeout(() => {
       setTouched(true);
-      show(apps[0].slug);
+      show(apps[Math.floor(apps.length / 2)].slug);
     }, 2600);
     return () => window.clearTimeout(timer);
   }, [ready, still, touched, settled, apps, show]);
 
+  // Hovering counts only when the mouse itself moves. A page scrolling under a still
+  // cursor would otherwise open whatever slides past it.
+  useEffect(() => {
+    let x = -1;
+    let y = -1;
+    const track = (e: PointerEvent) => {
+      moved.current = e.clientX !== x || e.clientY !== y;
+      x = e.clientX;
+      y = e.clientY;
+    };
+    window.addEventListener("pointermove", track, { capture: true, passive: true });
+    return () => window.removeEventListener("pointermove", track, { capture: true });
+  }, []);
+
   // A short pause, so a cursor passing through on its way somewhere opens nothing.
   const hover = (slug: string) => ({
-    onPointerEnter: (e: React.PointerEvent) => {
-      if (e.pointerType !== "mouse" || still || justClosed.current) return;
+    onPointerMove: (e: React.PointerEvent) => {
+      if (e.pointerType !== "mouse" || !moved.current || still || justClosed.current) return;
+      if (open === slug || pending.current === slug || skip.current === slug) return;
       window.clearTimeout(hoverTimer.current);
+      pending.current = slug;
       hoverTimer.current = window.setTimeout(() => {
         setTouched(true);
         show(slug);
       }, 110);
     },
-    onPointerLeave: () => window.clearTimeout(hoverTimer.current),
+    onPointerLeave: () => {
+      window.clearTimeout(hoverTimer.current);
+      pending.current = null;
+      skip.current = null;
+    },
   });
+
+  // Hovering opens an app just before a click on the same spot lands. That click meant
+  // open, so it doesn't close what it just opened.
+  const justOpened = () => performance.now() - openedAt.current < 600;
 
   const pick = (slug: string) => {
     setTouched(true);
+    if (open === slug) {
+      if (justOpened()) return;
+      skip.current = slug;
+      show(null);
+      return;
+    }
     show(slug);
     // On a small screen the list sits under the phone, so bring the phone back.
     const box = phoneRef.current?.getBoundingClientRect();
@@ -94,7 +136,8 @@ export default function AppPhone({ apps }: { apps: App[] }) {
     }
   };
 
-  const close = () => {
+  const closeFromScreen = () => {
+    if (justOpened()) return;
     justClosed.current = true;
     setTouched(true);
     show(null);
@@ -162,13 +205,13 @@ export default function AppPhone({ apps }: { apps: App[] }) {
                   {...hover(a.slug)}
                 />
               ))}
-            {current && <span aria-hidden className="app-tap-close" onClick={close} />}
+            {current && <span aria-hidden className="app-tap-close" onClick={closeFromScreen} />}
           </div>
         </div>
         {/* Its place is kept while the phone is on the home screen, so nothing jumps. */}
         <div className="mt-2 flex h-11 justify-center">
           {current && (
-            <button type="button" onClick={close} className="link inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-rule hover:decoration-ink">
+            <button type="button" onClick={() => show(null)} className="link inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-rule hover:decoration-ink">
               Close {current.name}
             </button>
           )}
@@ -317,7 +360,7 @@ function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
   );
 }
 
-// A cartoon hand in pixels, tapping the first icon.
+// A cartoon hand in pixels, tapping the icon in the middle.
 const rows = [
   "    oooooooooo  ",
   "    oooooooooo  ",
@@ -345,13 +388,13 @@ const color: Record<string, string> = { X: "#141516", ".": "#F7F7F5", o: "#D3262
 function Hand() {
   return (
     <span className="app-hand">
+      <span className="app-hint-mouse">Hover or click to open</span>
+      <span className="app-hint-touch">Tap one to open</span>
       <svg viewBox="0 0 16 20" shapeRendering="crispEdges">
         {rows.flatMap((row, y) =>
           row.split("").map((ch, x) => ch !== " " && <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={color[ch]} />),
         )}
       </svg>
-      <span className="app-hint-mouse">Hover to open one</span>
-      <span className="app-hint-touch">Tap one to open it</span>
     </span>
   );
 }
