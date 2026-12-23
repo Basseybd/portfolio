@@ -100,6 +100,7 @@ bursts once per page load too. The favicon, home screen and Android icons in
   the middle app opens once. A click on the open app, its row or Close
   goes back.
   Icons come from `/app-icon/{slug}`, which follows each app's own site.
+  An app can publish a still to show before its recording (`/app-still/{slug}`).
 - The nav has two worlds, Work and Life. Photos is part of Life: no link of its own
   in the main nav, Life is lit on `/photos`, and `/life` and the footer link there.
 - On `/life` the photo sits on the page's right margin, to balance the bio.

@@ -245,6 +245,9 @@ export type App = {
   demoCopy?: string;
   /** The icon on the app's own site, which is built from its GitHub. See app/app-icon. */
   icon?: string;
+  /** The picture the app publishes to show before its demo plays. See app/app-still. Without
+      one, the screens in public/apps are used. */
+  still?: string;
   /** The published privacy policy, when there is one on this site. */
   privacy?: string;
 };
@@ -286,8 +289,9 @@ export const apps: App[] = [
     name: "Santal",
     line: "Rank your perfumes and see your taste.",
     body: "Same idea for fragrance, and your list turns into a cloud of the notes you like.",
-    alt: "Santal asking for three perfumes you love, with bottles to pick from",
+    alt: "Your spray in Santal: a cloud of colored dust made from three ranked perfumes, with the list under it",
     demo: "https://santal-app.vercel.app/demo/santal.mp4",
+    still: "https://santal-app.vercel.app/demo/santal.jpg",
     demoCopy: "/apps/santal-demo.mp4",
     icon: "https://santal-app.vercel.app/apple-touch-icon.png",
   },
