@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { createWorld, flick, pick, step, toss, type World } from "../components/prints/paper";
+import { createWorld, flick, pick, raise, step, toss, type World } from "../components/prints/paper";
+import { photos } from "../lib/content";
 
 // The paper physics runs without a browser, so most of this checks it directly.
 
@@ -82,18 +83,97 @@ test("a held print hangs, a thrown one keeps going, and a tapped one hops", () =
   expect(run(w, 10)).toBe(false);
 });
 
-test("/photos tosses the prints on the table and takes you back to the grid", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/photos", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /^Toss them/ }).click();
-  const canvas = page.locator(".prints-far canvas");
-  await expect(canvas).toHaveCount(1);
-  await page.waitForTimeout(500);
-  await expect(canvas).toHaveCount(1); // it didn't give up and go back
-  // Drawing out to the edges never makes the page scroll sideways.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  await page.getByRole("button", { name: "Back to the grid" }).click();
-  await expect(canvas).toHaveCount(0);
-  expect(errors).toEqual([]);
+for (const [w, d] of [
+  [3.05, 4.64],
+  [3.05, 4.44],
+  [3.05, 5.6],
+  [5.73, 3.97],
+  [7.66, 3.53],
+]) {
+  test(`all 23 photos land photo side up on a ${w} by ${d} table`, () => {
+    const t = { halfW: w, halfD: d };
+    const world = createWorld(photos.map((p) => p.height / p.width), t, toss(photos.length, t));
+    expect(run(world, 20)).toBe(false);
+    expect(faceUp(world)).toBe(true);
+  });
+}
+
+test("a photo put back from the viewer falls photo side up where it was", () => {
+  const w = table(5.6, 3.9, 6);
+  run(w, 12);
+  const s = w.sheets[3];
+  const { cx, cz } = s;
+  raise(w, 3, 1.3);
+  expect(Math.min(...Array.from(s.p).filter((_, i) => i % 3 === 1))).toBeGreaterThan(1.2);
+  expect(run(w, 10)).toBe(false);
+  expect(faceUp(w)).toBe(true);
+  expect(Math.hypot(s.cx - cx, s.cz - cz)).toBeLessThan(0.8);
+});
+
+test.describe("the photo table", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/photos", { waitUntil: "networkidle" });
+    await page.evaluate(() => window.scrollTo(0, 60));
+    await page.getByRole("button", { name: /^Toss them/ }).click();
+    await expect(page.getByRole("dialog", { name: "Photos on a table" }).locator("canvas")).toHaveCount(1);
+  });
+
+  test("fills the screen, holds the page still, and goes back to the same spot", async ({ page, isMobile }) => {
+    const table = page.getByRole("dialog", { name: "Photos on a table" });
+    const back = page.getByRole("button", { name: "Back to grid view" });
+    const y = await page.evaluate(() => window.scrollY);
+    const box = (await table.boundingBox())!;
+    const view = page.viewportSize()!;
+    expect(box.width).toBeGreaterThanOrEqual(view.width - 20);
+    expect(box.height).toBeGreaterThanOrEqual(view.height - 1);
+    const b = (await back.boundingBox())!;
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.y).toBeLessThan(40);
+    expect(b.x + b.width).toBeGreaterThan(view.width - 60);
+
+    if (!isMobile) await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(500);
+    await expect(table).toBeVisible(); // it didn't give up and go back
+    expect(await page.evaluate(() => window.scrollY)).toBe(y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+    await back.click();
+    await expect(table).toHaveCount(0);
+    expect(await page.evaluate(() => [window.scrollY, document.documentElement.style.overflow])).toEqual([y, ""]);
+    await expect(page).toHaveURL(/\/photos$/);
+  });
+
+  test("Escape and Back leave it too", async ({ page }) => {
+    const table = page.getByRole("dialog", { name: "Photos on a table" });
+    await page.keyboard.press("Escape");
+    await expect(table).toHaveCount(0);
+    await page.getByRole("button", { name: /^Toss them/ }).click();
+    await expect(table).toBeVisible();
+    await page.goBack();
+    await expect(table).toHaveCount(0);
+    await expect(page).toHaveURL(/\/photos$/);
+  });
+
+  test("a click opens a photo, and Back puts it down on the table again", async ({ page, isMobile }) => {
+    const table = page.getByRole("dialog", { name: "Photos on a table" });
+    const viewer = page.locator("dialog[open]").filter({ has: page.getByRole("button", { name: "Close" }) });
+    const canvas = (await table.locator("canvas").boundingBox())!;
+    // The prints are still landing, so try a few spots until one is under the pointer.
+    await expect(async () => {
+      for (const [x, y] of [[0.5, 0.5], [0.4, 0.4], [0.6, 0.45], [0.35, 0.55]]) {
+        const at = { x: canvas.x + canvas.width * x, y: canvas.y + canvas.height * y };
+        if (isMobile) await page.touchscreen.tap(at.x, at.y);
+        else await page.mouse.click(at.x, at.y);
+        if (await viewer.count()) break;
+      }
+      await expect(viewer).toHaveCount(1, { timeout: 500 });
+    }).toPass({ timeout: 25_000 });
+    await expect(page).toHaveURL(/\?p=/);
+    await expect(viewer.locator("[data-lb-ghost]")).toHaveCount(0, { timeout: 10_000 });
+
+    await page.goBack();
+    await expect(viewer).toHaveCount(0, { timeout: 10_000 });
+    await expect(table).toBeVisible();
+    await expect(page).toHaveURL(/\/photos$/);
+  });
 });

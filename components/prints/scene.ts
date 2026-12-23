@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { COLS, ROWS, STEP, createWorld, flick, pick, step, toss, type Table, type World } from "./paper";
+import { COLS, ROWS, STEP, createWorld, flick, pick, raise, step, toss, type Table, type World } from "./paper";
+import type { Quad } from "@/lib/quad";
 
 // Draws the paper prints from paper.ts and feeds them the pointer. The physics
 // runs at a fixed 60 steps a second and the drawing blends between steps, so
@@ -25,6 +26,9 @@ const PAPER = "#EFF0EE";
 const FOV = 24;
 const ELEVATION = THREE.MathUtils.degToRad(64);
 const HOLD_AT = 1.15; // how high a print is carried
+const DROP_FROM = 1.3; // how high a photo you were looking at is let go
+const VIVID = 0.16; // how much color the photos gain on the table
+const BORDER = 0.05; // of a print's width
 const SMOOTH = 3; // drawn points between two physics points
 const W = (COLS - 1) * SMOOTH + 1;
 const D = (ROWS - 1) * SMOOTH + 1;
@@ -91,7 +95,7 @@ function printTexture(img: ImageBitmap | HTMLImageElement, ratio: number) {
   const [nw, nh] = "naturalWidth" in img ? [img.naturalWidth, img.naturalHeight] : [img.width, img.height];
   g.fillStyle = PAPER;
   g.fillRect(0, 0, w, h);
-  const pad = Math.round(w * 0.05);
+  const pad = Math.round(w * BORDER);
   const iw = w - pad * 2;
   const ih = h - pad * 2;
   const s = Math.max(iw / nw, ih / nh);
@@ -104,6 +108,21 @@ function printTexture(img: ImageBitmap | HTMLImageElement, ratio: number) {
   return t;
 }
 
+// A little more color, most where there's little, so skin and neon don't go too far.
+const vivid = (shader: { fragmentShader: string }) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <map_fragment>",
+    `#include <map_fragment>
+    {
+      vec3 c = diffuseColor.rgb;
+      float top = max(c.r, max(c.g, c.b));
+      float gray = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      float strong = top > 0.0 ? (top - min(c.r, min(c.g, c.b))) / top : 0.0;
+      diffuseColor.rgb = clamp(mix(vec3(gray), c, 1.0 + ${VIVID.toFixed(2)} * (1.0 - 0.6 * strong)), 0.0, 1.0);
+    }`,
+  );
+};
+
 // Hands the page back between steps, so setting up never holds a frame for long.
 const breathe = () =>
   new Promise<void>((done) => {
@@ -111,7 +130,16 @@ const breathe = () =>
     else window.setTimeout(done, 16);
   });
 
-export type PrintScene = { run: (on: boolean) => void; dispose: () => void };
+/** For the photo viewer: takes a print off the table and puts it back. `at` is the photo. */
+export type PrintStand = {
+  /** Take the print away. Returns where its photo was on screen. */
+  lift: (at: number) => Quad | null;
+  /** Get it ready to fall back in. Returns where its photo should be when it's let go. */
+  above: (at: number) => Quad | null;
+  /** Put it back, from wherever it now is. */
+  release: (at: number) => void;
+};
+export type PrintScene = PrintStand & { run: (on: boolean) => void; dispose: () => void };
 
 /** Resolves once everything is on the graphics card, so the first throw runs at full speed. */
 export async function createScene({ prints, box, canvas, bleed, spread, fine, onOpen, onFail }: Options, live: () => boolean): Promise<PrintScene | null> {
@@ -122,8 +150,9 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 80);
-  scene.add(new THREE.AmbientLight(0xffffff, 1.45));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  // Set so a print lying flat shows its photo at full brightness, no more and no less.
+  scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.74);
   sun.position.set(-3.5, 14, -3.5);
   sun.castShadow = true;
   // A quarter of the shadow work on phones and tablets, with the same softness.
@@ -165,8 +194,9 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
     size.h = Math.max(1, box.clientHeight);
     pads = bleed();
     const narrow = size.w < 640;
-    const seen = spread ? (narrow ? 3.3 : 6.2) : narrow ? 2.8 : 3;
     camera.aspect = size.w / size.h;
+    // A very wide screen shows more table to the sides, never less of it front to back.
+    const seen = spread ? (narrow ? 3.3 : Math.max(6.2, 3.5 * camera.aspect)) : narrow ? 2.8 : 3;
     const dist = seen / (Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * camera.aspect);
     camera.position.set(0, Math.sin(ELEVATION) * dist, Math.cos(ELEVATION) * dist);
     camera.far = dist * 3;
@@ -214,13 +244,14 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
     geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(W * D * 3), 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     geo.setIndex(index);
-    const face = new THREE.MeshStandardMaterial({
-      roughness: 0.6,
+    // Matte, with no shine: a shine lays a gray haze over the darks in a photo.
+    const face = new THREE.MeshLambertMaterial({
       side: THREE.FrontSide,
       shadowSide: THREE.DoubleSide,
       polygonOffset: true,
     });
-    const backing = new THREE.MeshStandardMaterial({ color: "#E4E5E2", roughness: 0.95, side: THREE.BackSide, polygonOffset: true });
+    face.onBeforeCompile = vivid;
+    const backing = new THREE.MeshLambertMaterial({ color: "#E4E5E2", side: THREE.BackSide, polygonOffset: true });
     const front = new THREE.Mesh(geo, face);
     front.castShadow = front.receiveShadow = true;
     front.userData.sheet = i;
@@ -229,7 +260,7 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
     front.frustumCulled = back.frustumCulled = false;
     front.visible = back.visible = false;
     scene.add(front, back);
-    return { geo, face, backing, front, back, last: new Float64Array(world.sheets[i].p.length), drawn: false };
+    return { geo, face, backing, front, back, last: new Float64Array(world.sheets[i].p.length), drawn: false, away: false };
   });
 
   const mix = new Float64Array(COLS * ROWS * 3);
@@ -241,7 +272,7 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
       m.face.polygonOffsetUnits = m.backing.polygonOffsetUnits = -s.layer * thin;
       if (s.asleep && m.drawn) return;
       m.drawn = s.asleep;
-      m.front.visible = m.back.visible = true;
+      m.front.visible = m.back.visible = !m.away;
       for (let j = 0; j < mix.length; j++) mix[j] = m.last[j] + (s.p[j] - m.last[j]) * (s.asleep ? 1 : alpha);
       const pos = m.geo.attributes.position.array as Float32Array;
       const nor = m.geo.attributes.normal.array as Float32Array;
@@ -380,33 +411,37 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
     look("");
   };
 
-  // Touch: a tap flicks a print, a sideways drag or a short press picks it up,
-  // and an up or down swipe still scrolls the page.
+  // Touch: a tap flicks a print, a drag or a short press picks it up. On the small pile
+  // only a sideways drag does, so an up or down swipe still scrolls the page. Where photos
+  // can be opened, a tap or a click does that instead, and a drag still throws.
   let press: { hit: { i: number; x: number; z: number }; x: number; y: number; t: number; timer: number } | null = null;
-  let tapped = { i: -1, t: 0 };
+
+  let tapped = -1;
 
   const down = (e: PointerEvent) => {
+    tapped = -1;
     if (e.button !== 0) return;
     readPointer(e);
     const hit = sheetAt();
     if (!hit) return;
     if (e.pointerType === "mouse") {
       e.preventDefault();
-      grab(hit);
-      return;
+      if (!onOpen) return grab(hit);
     }
     if (press) window.clearTimeout(press.timer);
     press = {
       hit,
       x: e.clientX,
       y: e.clientY,
-      t: performance.now(),
+      t: e.timeStamp,
       timer: window.setTimeout(() => press && grab(press.hit), 220),
     };
   };
   const move = (e: PointerEvent) => {
+    if (!running) return;
     readPointer(e);
-    if (press && !world.pinch && Math.abs(e.clientX - press.x) > 8) {
+    const slack = e.pointerType === "mouse" ? 4 : 8;
+    if (press && !world.pinch && Math.hypot(e.clientX - press.x, spread ? e.clientY - press.y : 0) > slack) {
       window.clearTimeout(press.timer);
       grab(press.hit);
     }
@@ -417,16 +452,13 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
     if (press) {
       window.clearTimeout(press.timer);
       const { hit, t } = press;
-      const quick = performance.now() - t < 220 && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 10;
+      // By the events' own clock, so a slow phone doesn't mistake a tap for a hold.
+      const quick = e.timeStamp - t < 260 && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 10;
       press = null;
-      if (quick && !world.pinch && e.type === "pointerup") {
-        if (onOpen && tapped.i === hit.i && performance.now() - tapped.t < 420) {
-          tapped.i = -1;
-          onOpen(prints[hit.i].at);
-        } else {
-          tapped = { i: hit.i, t: performance.now() };
-          flick(world, hit.i, hit.x, hit.z);
-        }
+      if (quick && e.type === "pointerup") {
+        letGo();
+        if (onOpen) tapped = hit.i;
+        else flick(world, hit.i, hit.x, hit.z);
         go();
       }
     }
@@ -434,14 +466,13 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
     if (e.pointerType !== "mouse") pointer.inside = false;
     go();
   };
+  // Opens on the click that follows, or that click would land on the viewer and close it.
+  const click = () => {
+    if (tapped >= 0) onOpen?.(prints[tapped].at);
+    tapped = -1;
+  };
   const leave = () => {
     pointer.inside = false;
-  };
-  const open = (e: MouseEvent) => {
-    if (!fine || !onOpen) return;
-    readPointer(e as PointerEvent);
-    const hit = sheetAt();
-    if (hit) onOpen(prints[hit.i].at);
   };
   // While a print is held, the page stays put under the finger.
   const still = (e: TouchEvent) => {
@@ -450,8 +481,8 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
   const lost = () => onFail();
 
   box.addEventListener("pointerdown", down);
+  box.addEventListener("click", click);
   box.addEventListener("pointerleave", leave);
-  box.addEventListener("dblclick", open);
   box.addEventListener("touchmove", still, { passive: false });
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
@@ -471,10 +502,61 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
   sized.observe(box);
   sized.observe(document.documentElement);
 
+  // The four corners of a print's photo, inside its white border, in window pixels.
+  const project = new THREE.Vector3();
+  const photoOnScreen = (i: number): Quad => {
+    const { p, w, h } = world.sheets[i];
+    const r = box.getBoundingClientRect();
+    camera.clearViewOffset();
+    const cu = BORDER * (COLS - 1);
+    const cv = ((BORDER * w) / h) * (ROWS - 1);
+    const spots = [[cu, cv], [COLS - 1 - cu, cv], [COLS - 1 - cu, ROWS - 1 - cv], [cu, ROWS - 1 - cv]];
+    const quad = spots.map(([u, v]) => {
+      const c = Math.min(COLS - 2, Math.floor(u)), d = Math.min(ROWS - 2, Math.floor(v));
+      const fu = u - c, fv = v - d;
+      const axis = (k: number) => {
+        const q = (x: number, y: number) => p[(y * COLS + x) * 3 + k];
+        return (q(c, d) * (1 - fu) + q(c + 1, d) * fu) * (1 - fv) + (q(c, d + 1) * (1 - fu) + q(c + 1, d + 1) * fu) * fv;
+      };
+      project.set(axis(0), axis(1), axis(2)).project(camera);
+      return { x: r.left + ((project.x + 1) / 2) * r.width, y: r.top + ((1 - project.y) / 2) * r.height };
+    });
+    offset();
+    return quad as Quad;
+  };
+  const find = (at: number) => prints.findIndex((p) => p.at === at);
+
   const made: PrintScene = {
+    lift(at) {
+      const i = find(at);
+      if (i < 0 || !world.sheets[i].live) return null;
+      const quad = photoOnScreen(i);
+      sheets[i].away = true;
+      sheets[i].front.visible = sheets[i].back.visible = false;
+      renderer.render(scene, camera);
+      return quad;
+    },
+    above(at) {
+      const i = find(at);
+      if (i < 0 || !sheets[i].away) return null;
+      raise(world, i, DROP_FROM);
+      sheets[i].last.set(world.sheets[i].p);
+      return photoOnScreen(i);
+    },
+    release(at) {
+      const m = sheets[find(at)];
+      if (!m?.away) return;
+      m.away = m.drawn = false;
+      m.front.visible = m.back.visible = true;
+      // Drawn right away, so there's no empty frame between the viewer's photo and this one.
+      drape(1);
+      renderer.render(scene, camera);
+      go();
+    },
     /** Draw and move, or hold still (off screen, tab hidden). */
     run(on: boolean) {
       running = on;
+      pointer.fresh = true;
       if (on) go();
       else if (raf) {
         cancelAnimationFrame(raf);
@@ -487,8 +569,8 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
       if (press) window.clearTimeout(press.timer);
       sized.disconnect();
       box.removeEventListener("pointerdown", down);
+      box.removeEventListener("click", click);
       box.removeEventListener("pointerleave", leave);
-      box.removeEventListener("dblclick", open);
       box.removeEventListener("touchmove", still);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);

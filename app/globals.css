@@ -607,11 +607,6 @@ footer.dissolve::after { content: none; }
 }
 
 /* The prints fly in from past the frame; its edges fade so none is cut off square. */
-.prints-far > canvas {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 48px, #000 calc(100% - 90px), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 48px, #000 calc(100% - 90px), transparent);
-}
-
 .prints-pile > canvas {
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 110px, #000 calc(100% - 40px), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 110px, #000 calc(100% - 40px), transparent);

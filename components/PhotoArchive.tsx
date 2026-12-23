@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import Lightbox from "@/components/Lightbox";
 import { useReveal } from "@/components/useReveal";
 import PhotoTable from "@/components/prints/PhotoTable";
+import type { PrintStand } from "@/components/prints/PrintsScene";
 import { canRun } from "@/components/prints/PrintsTable";
 import { layout, type Frame } from "@/lib/photo-layout";
 import { photoCategories, photoTable, photoSrc, photoSrcSet, type Photo, type PhotoCategory } from "@/lib/content";
@@ -36,15 +37,39 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
   // The table view: offered only where it can run (WebGL 2, motion allowed, not saving data).
   const [canTable, setCanTable] = useState(false);
   const [table, setTable] = useState(false);
+  const [tableUp, setTableUp] = useState(false); // stays true while it fades away
+  const leaving = useRef(false);
+  const stand = useRef<PrintStand | null>(null);
+  const [puttingBack, setPuttingBack] = useState(false); // Back was pressed on an open photo
+  const looking = useRef(false);
   const [fine, setFine] = useState(true);
   useEffect(() => {
     setCanTable(canRun());
     setFine(window.matchMedia("(pointer: fine)").matches);
   }, []);
-  const tableFailed = useCallback(() => {
-    setTable(false);
-    setCanTable(false);
+
+  // The table, and a photo opened from it, each get a step in the browser's history, so a
+  // phone's back button closes them one at a time instead of leaving the page. The state of
+  // that step decides what's open.
+  const showTable = useCallback((on: boolean) => {
+    setTable(on);
+    if (on) setTableUp(true);
   }, []);
+  const tossThem = () => {
+    window.history.pushState({ photoTable: true }, "", window.location.href);
+    showTable(true);
+  };
+  const leaveTable = useCallback(() => {
+    if (leaving.current) return;
+    if (!window.history.state?.photoTable) return showTable(false);
+    leaving.current = true;
+    window.history.back();
+  }, [showTable]);
+  const tableGone = useCallback(() => setTableUp(false), []);
+  const tableFailed = useCallback(() => {
+    setCanTable(false);
+    leaveTable();
+  }, [leaveTable]);
 
   // Keep the filter (?c=travel) and the open photo (?p=two-lines) in the URL so both can be shared.
   useEffect(() => {
@@ -59,7 +84,8 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
     setFilter(start);
     const at = p ? list.findIndex((x) => x.slug === p) : -1;
     if (at >= 0) setViewing(at);
-  }, [photos]);
+    if (window.history.state?.photoTable && canRun()) showTable(true); // reloaded on the table
+  }, [photos, showTable]);
 
   const choose = (f: Filter) => {
     setFilter(f);
@@ -77,13 +103,34 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
   const view = useCallback(
     (i: number | null) => {
       setViewing(i);
+      setPuttingBack(false);
+      looking.current = i !== null;
+      const { photoTable: onTable, tablePhoto } = window.history.state ?? {};
+      if (i === null && tablePhoto) return window.history.back();
       const url = new URL(window.location.href);
       if (i === null) url.searchParams.delete("p");
       else url.searchParams.set("p", shown[i].slug);
-      window.history.replaceState(null, "", url);
+      if (i !== null && onTable && !tablePhoto) window.history.pushState({ photoTable: true, tablePhoto: true }, "", url);
+      else window.history.replaceState({ photoTable: onTable, tablePhoto }, "", url);
     },
     [shown],
   );
+  useEffect(() => {
+    const onPop = () => {
+      leaving.current = false;
+      const { photoTable: onTable, tablePhoto } = window.history.state ?? {};
+      showTable(Boolean(onTable) && canRun());
+      const slug = new URLSearchParams(window.location.search).get("p");
+      const at = tablePhoto ? shown.findIndex((x) => x.slug === slug) : -1;
+      // Off the table's own photo and back to the table: let it fall there first.
+      if (at < 0 && onTable && looking.current) return setPuttingBack(true);
+      looking.current = at >= 0;
+      setPuttingBack(false);
+      setViewing(at >= 0 ? at : null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [shown, showTable]);
   const close = useCallback(() => view(null), [view]);
 
   // A block in each photo's own color wipes off as it scrolls in, and over the
@@ -123,29 +170,40 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
       </div>
 
       {canTable && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1">
+        <div className="mt-6">
           <button
             type="button"
-            onClick={() => setTable((t) => !t)}
+            onClick={tossThem}
             className="link inline-flex min-h-11 items-center text-[0.95rem] font-medium text-ink decoration-ink/40 hover:decoration-ink"
           >
-            {table ? photoTable.close : photoTable.open}
+            {photoTable.open}
           </button>
-          {table && <p className="text-[0.85rem] text-stone">{fine ? photoTable.hint.fine : photoTable.hint.touch}</p>}
         </div>
       )}
 
-      {table && (
+      {tableUp && (
         <PhotoTable
           key={filter}
+          open={table}
+          paused={viewing !== null}
           prints={tablePrints}
+          stand={stand}
           fine={fine}
           onOpen={view}
+          onLeave={leaveTable}
+          onClosed={tableGone}
           onFail={tableFailed}
         />
       )}
 
-      <ul ref={grid} data-rv-intro hidden={table} className="photo-grid mt-12">
+      {/* Behind the table the grid keeps its place but is out of sight, so a photo opened
+          from the table doesn't fly out of a thumbnail nobody can see. */}
+      <ul
+        ref={grid}
+        data-rv-intro
+        className="photo-grid mt-12"
+        style={table ? { visibility: "hidden", transition: "visibility 0s 240ms" } : undefined}
+      >
         {shown.map((p, i) => (
           <li key={p.slug} style={place(frames[i])}>
             <figure className="flex h-full flex-col">
@@ -182,7 +240,7 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
         ))}
       </ul>
 
-      <Lightbox photos={shown} index={viewing} onClose={close} onIndex={view} />
+      <Lightbox photos={shown} index={viewing} stand={stand} closing={puttingBack} onClose={close} onIndex={view} />
     </>
   );
 }
