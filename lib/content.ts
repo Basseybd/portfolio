@@ -289,11 +289,11 @@ export const apps: App[] = [
     name: "Santal",
     line: "Rank your perfumes and see your taste.",
     body: "Same idea for fragrance, and your list turns into a cloud of the notes you like.",
-    alt: "Your spray in Santal: a cloud of colored specks grouped by scent, above a ranked list of perfumes",
+    alt: "Your spray in Santal: a cloud of colored dust made from three ranked perfumes, with the list under it",
     demo: "https://santal-app.vercel.app/demo/santal.mp4",
+    still: "https://santal-app.vercel.app/demo/santal.jpg",
     demoCopy: "/apps/santal-demo.mp4",
     icon: "https://santal-app.vercel.app/apple-touch-icon.png",
-    still: "https://santal-app.vercel.app/demo/santal.jpg",
   },
 ];
 
