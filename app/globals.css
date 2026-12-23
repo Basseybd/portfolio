@@ -226,7 +226,7 @@ body:has(.life-page) {
   overflow: hidden;
   aspect-ratio: 780 / 1688;
   border-radius: 2.3rem;
-  background: #17181a;
+  background: #12171b;
 }
 @media (min-width: 768px) {
   .app-phone {
@@ -242,8 +242,13 @@ body:has(.life-page) {
   height: 100%;
 }
 /* The wallpaper eases back while an app is open, and comes forward again after. */
+/* The photo sits low, so the skyline is under the icons and the night sky behind them.
+   Its top fades into the same dark as the screen. */
 .app-home > img {
+  top: 30%;
   object-fit: cover;
+  -webkit-mask-image: linear-gradient(transparent, #000 24%);
+  mask-image: linear-gradient(transparent, #000 24%);
   transform: scale(1.02);
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.3, 1);
 }
@@ -252,7 +257,7 @@ body:has(.life-page) {
 }
 .app-name {
   position: absolute;
-  top: calc(80% + 13.5cqw);
+  top: calc(52% + 13.5cqw);
   transform: translateX(-50%);
   font-size: max(0.75rem, 4cqw);
   font-weight: 500;
@@ -261,7 +266,7 @@ body:has(.life-page) {
 .app-tap {
   position: absolute;
   z-index: 4;
-  top: calc(80% - 14cqw);
+  top: calc(52% - 14cqw);
   width: 28cqw;
   height: 36cqw;
   transform: translateX(-50%);
@@ -276,7 +281,7 @@ body:has(.life-page) {
   transition: transform 0.56s cubic-bezier(0.22, 1, 0.3, 1), clip-path 0.56s cubic-bezier(0.22, 1, 0.3, 1);
 }
 .app-window[data-open="false"] {
-  transform: translate(var(--x), 30%) scale(0.22);
+  transform: translate(var(--x), 2%) scale(0.22);
   /* The screen is 780 by 1688, so a centered square leaves 26.9% above and below. */
   clip-path: inset(26.9% 0 26.9% 0 round 22cqw);
   transition-duration: 0.46s;
@@ -322,21 +327,24 @@ body:has(.life-page) {
   cursor: pointer;
 }
 
-/* The hand over the first icon. It taps twice, rests, and goes again. */
+/* The hand over the middle icon. It taps twice, rests, and goes again. */
 .app-hand {
   position: absolute;
-  left: 15.5cqw;
-  bottom: calc(20% + 14cqw);
+  inset-inline: 0;
+  bottom: calc(48% + 14cqw);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 3cqw;
+  gap: 5cqw;
   font-size: max(0.875rem, 5cqw);
   font-weight: 500;
   color: #ecedeb;
 }
+/* The fingertip is left of the drawing's center, so the drawing shifts right to match. */
 .app-hand svg {
   width: 16cqw;
   height: 20cqw;
+  margin-left: 4cqw;
 }
 .app-phone[data-near="true"][data-open=""] .app-hand svg {
   animation: app-point 2.6s steps(1) infinite;

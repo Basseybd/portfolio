@@ -91,7 +91,8 @@ bursts once per page load too. The favicon, home screen and Android icons in
 - The apps share one phone (`AppPhone`). Its home screen holds every icon, over a photo
   of the East River. Hover or tap an icon, or its row in the list, and the app opens
   out of its icon and plays from the start; the next one opens over it. Left alone,
-  the pixel hand taps the first app once. A click on the app, or Close, goes back.
+  the pixel hand taps the middle app once. A click on the open app, its row or Close
+  goes back.
   Icons come from `/app-icon/{slug}`, which follows each app's own site.
 - The nav has two worlds, Work and Life. Photos is part of Life: no link of its own
   in the main nav, Life is lit on `/photos`, and `/life` and the footer link there.

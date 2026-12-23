@@ -121,6 +121,7 @@ test("picking an app opens it in the phone, and the next one takes its place", a
   }
   const close = page.getByRole("button", { name: "Close Spritzy" });
   expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.waitForTimeout(700);
   await close.click();
   await expect(phone).toHaveAttribute("data-open", "");
   await expect(close).toHaveCount(0);
@@ -136,23 +137,49 @@ test("the icons on the phone open too, a click on the app closes it, and it stay
   else await icon.hover();
   await expect(phone).toHaveAttribute("data-open", "slather");
   await expect.poll(async () => (await state("Slather")).paused).toBe(false);
+  // Hovering opens it, and a click that lands right after meant open too.
+  if (!isMobile) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(phone).toHaveAttribute("data-open", "slather");
+  }
+  await page.waitForTimeout(700);
   // Right where the icon is, so the cursor is still over it once the app has closed.
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(phone).toHaveAttribute("data-open", "");
   await page.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2);
   await page.waitForTimeout(500);
   await expect(phone).toHaveAttribute("data-open", "");
+
+  // The app's row opens it and closes it again.
+  const row = page.getByRole("button", { name: "Open Spritzy in the phone" });
+  await row.click();
+  await expect(phone).toHaveAttribute("data-open", "spritzy");
+  await page.waitForTimeout(700);
+  await row.click();
+  await expect(phone).toHaveAttribute("data-open", "");
 });
 
-test("left alone, the first app opens by itself once, and stops when it's scrolled away", async ({ page }) => {
+test("the hand points at the middle icon", async ({ page }) => {
+  const { phone } = await atPhone(page);
+  const mid = async (selector: string) => {
+    const b = (await phone.locator(selector).boundingBox())!;
+    return b.x + b.width / 2;
+  };
+  const hint = phone.locator(".app-hand > span:visible");
+  await expect(hint).toHaveText(/^(Hover or click|Tap one) to open$/);
+  // The fingertip is the last row of the drawing.
+  expect(Math.abs((await mid(".app-hand rect:last-child")) - (await mid('[data-app="slather"] .app-cover img')))).toBeLessThan(4);
+});
+
+test("left alone, the middle app opens by itself once, and stops when it's scrolled away", async ({ page }) => {
   await spritzy(page);
   const { phone, state } = await atPhone(page);
   await expect(phone).toHaveAttribute("data-open", "");
-  expect(await state("Scuff")).toMatchObject({ paused: true, time: 0 });
-  await expect(phone).toHaveAttribute("data-open", "scuff", { timeout: 6000 });
-  await expect.poll(async () => (await state("Scuff")).paused).toBe(false);
+  expect(await state("Slather")).toMatchObject({ paused: true, time: 0 });
+  await expect(phone).toHaveAttribute("data-open", "slather", { timeout: 6000 });
+  await expect.poll(async () => (await state("Slather")).paused).toBe(false);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await expect.poll(async () => (await state("Scuff")).paused).toBe(true);
+  await expect.poll(async () => (await state("Slather")).paused).toBe(true);
 });
 
 test("app icons load", async ({ page }) => {
