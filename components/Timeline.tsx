@@ -5,8 +5,9 @@ import type { Milestone } from "@/lib/content";
 
 // Experience as a pinned horizontal timeline on wide screens: the section
 // pins, the track slides sideways as you scroll, and each milestone draws
-// its stem as it reaches the reading line. Phones and reduced-motion
-// visitors get the same content as a plain vertical timeline.
+// its stem as it reaches the reading line, from the first job to the current
+// one. Phones and reduced-motion
+// visitors get the same content as a plain vertical timeline, newest first.
 
 export default function Timeline({ items }: { items: Milestone[] }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -84,6 +85,9 @@ export default function Timeline({ items }: { items: Milestone[] }) {
     };
   }, [pinned]);
 
+  // Sideways, time runs left to right and ends on now. As a list, newest first, like a resume.
+  const order = pinned ? Array.from(items).reverse() : items;
+
   return (
     <section
       ref={sectionRef}
@@ -111,14 +115,14 @@ export default function Timeline({ items }: { items: Milestone[] }) {
         <div className="relative flex-1 group-data-[pinned=true]/tl:flex group-data-[pinned=true]/tl:items-center">
           <ol
             ref={trackRef}
-            className="page relative mt-14 pb-24 will-change-transform lg:grid lg:grid-cols-3 lg:gap-x-12 lg:gap-y-12 group-data-[pinned=true]/tl:m-0 group-data-[pinned=true]/tl:flex group-data-[pinned=true]/tl:w-max group-data-[pinned=true]/tl:max-w-none group-data-[pinned=true]/tl:pb-0 group-data-[pinned=true]/tl:pr-[30vw]"
+            className="page relative mt-14 pb-24 will-change-transform lg:grid lg:grid-cols-3 lg:gap-x-12 lg:gap-y-12 group-data-[pinned=true]/tl:m-0 group-data-[pinned=true]/tl:flex group-data-[pinned=true]/tl:w-max group-data-[pinned=true]/tl:max-w-none group-data-[pinned=true]/tl:pb-0 group-data-[pinned=true]/tl:pr-[30vw] group-data-[pinned=true]/tl:pl-[calc(max(0px,(100vw-84rem)/2)+2rem)] lg:group-data-[pinned=true]/tl:pl-[calc(max(0px,(100vw-84rem)/2)+3rem)]"
           >
             {/* Baseline the stems grow from (wide screens). */}
             <span
               aria-hidden
               className="absolute left-0 right-0 top-[7.75rem] hidden h-px bg-graphite-rule group-data-[pinned=true]/tl:block"
             />
-            {items.map((m, i) => (
+            {order.map((m) => (
               <li
                 key={`${m.year}-${m.org}-${m.title}`}
                 data-on="true"
@@ -140,7 +144,7 @@ export default function Timeline({ items }: { items: Milestone[] }) {
                   <p className="mt-1 text-[0.95rem] text-chrome-light">{m.org}</p>
                   <p className="mt-3 max-w-[19rem] text-[1rem] leading-relaxed text-silver">{m.detail}</p>
                 </div>
-                {i === 0 && <span className="sr-only">Current role.</span>}
+                {m === items[0] && <span className="sr-only">Current role.</span>}
               </li>
             ))}
           </ol>
