@@ -254,9 +254,9 @@ export type App = {
 // {slug}-icon.webp, all in public/apps, captured from the real apps with sample lists.
 // Every app also has a demo, and none of them needs an edit here when it's recorded again:
 // Scuff and Slather: {slug}-demo.mp4 in the same folder. Their recorders write that file.
-// Spritzy: played from its own site, where each new recording replaces the last at the same
+// Santal: played from its own site, where each new recording replaces the last at the same
 // address. next.config.js allows that one host. If it can't load, the still stays up.
-// Icons: Slather and Spritzy come from the app's own site (`icon`), so they follow GitHub.
+// Icons: Slather and Santal come from the app's own site (`icon`), so they follow GitHub.
 // Scuff's site needs a sign-in, so its icon is the copy here, taken from the scuff repo's
 // apps/mobile/assets/images/icon.png.
 // The Apps block hides itself when this is empty.
@@ -282,12 +282,12 @@ export const apps: App[] = [
   },
   {
     slug: "spritzy",
-    name: "Spritzy",
+    name: "Santal",
     line: "Rank your perfumes and see your taste.",
     body: "Same idea for fragrance, and your list turns into a cloud of the notes you like.",
-    alt: "Spritzy asking for three perfumes you love, with bottles to pick from",
-    demo: "https://top-notes-woad.vercel.app/demo/spritzy.mp4",
-    icon: "https://top-notes-woad.vercel.app/apple-touch-icon.png",
+    alt: "Santal asking for three perfumes you love, with bottles to pick from",
+    demo: "https://santal-app.vercel.app/demo/spritzy.mp4",
+    icon: "https://santal-app.vercel.app/apple-touch-icon.png",
   },
 ];
 
@@ -296,7 +296,7 @@ export const appsIntro = {
   body: "Three iPhone apps I build as a hobby. These are recordings of the real apps, and they change as I redesign them. The betas are on TestFlight, Apple’s app for trying things early.",
   formHeading: "Not on the TestFlight yet?",
   formBody: "Send me your name and the email you use for your Apple account. I add people by hand, then Apple emails you the invite.",
-  needs: "You need an iPhone on iOS 16.4 or later. Slather and Spritzy are for people 18 and over.",
+  needs: "You need an iPhone on iOS 16.4 or later. Slather and Santal are for people 18 and over.",
   privacy:
     "I only use this to set up your invite. The form is delivered by Formspree and the invite comes from Apple. Email me any time and I’ll delete it.",
 };
