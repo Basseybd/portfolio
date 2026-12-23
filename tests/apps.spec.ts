@@ -78,3 +78,52 @@ test("without scripts the form still posts, and never puts details in the addres
   expect(page.url()).not.toContain("example.com");
   await context.close();
 });
+
+test("the Slather demo plays in its phone while it is on screen, and pauses on request", async ({ page }) => {
+  await page.goto("/work", { waitUntil: "networkidle" });
+  const video = page.locator("#apps video");
+  await expect(video).toHaveCount(1);
+  const state = () => video.evaluate((v: HTMLVideoElement) => ({ paused: v.paused, time: v.currentTime, muted: v.muted }));
+  // Nothing plays or downloads before the visitor gets there.
+  expect(await state()).toMatchObject({ paused: true, time: 0 });
+
+  await video.scrollIntoViewIfNeeded();
+  const pause = page.getByRole("button", { name: "Pause the Slather demo" });
+  await expect(pause).toBeVisible();
+  await expect.poll(async () => (await state()).time).toBeGreaterThan(0.2);
+  expect((await state()).muted).toBe(true);
+  await expect(video).toHaveCSS("opacity", "1");
+
+  // The button clears a thumb, sits inside the page, and does not cover the app's name.
+  const button = (await pause.boundingBox())!;
+  const name = (await page.getByRole("heading", { name: "Slather" }).locator("img").boundingBox())!;
+  expect(button.width).toBeGreaterThanOrEqual(44);
+  expect(button.height).toBeGreaterThanOrEqual(44);
+  expect(button.x).toBeGreaterThan(name.x + name.width + 80);
+
+  await pause.click();
+  await expect.poll(async () => (await state()).paused).toBe(true);
+  await page.getByRole("button", { name: "Play the Slather demo" }).click();
+  await expect.poll(async () => (await state()).paused).toBe(false);
+
+  // Scrolled away, it stops.
+  await page.locator("#testflight").getByRole("button", { name: "Ask for an invite" }).scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect.poll(async () => (await state()).paused).toBe(true);
+});
+
+test("with reduced motion the demo waits for the play button", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("/work", { waitUntil: "networkidle" });
+  const video = page.locator("#apps video");
+  await video.scrollIntoViewIfNeeded();
+  const play = page.getByRole("button", { name: "Play the Slather demo" });
+  await expect(play).toBeVisible();
+  await page.waitForTimeout(600);
+  const paused = () => video.evaluate((v: HTMLVideoElement) => v.paused);
+  expect(await paused()).toBe(true);
+  await play.click();
+  await expect.poll(paused).toBe(false);
+  await context.close();
+});

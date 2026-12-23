@@ -242,12 +242,16 @@ export type App = {
   body: string;
   /** What the real screen in public/apps shows. */
   alt: string;
+  /** A short silent demo that loops in the phone frame. Its first frame is the screen above. */
+  demo?: string;
   /** The published privacy policy, when there is one on this site. */
   privacy?: string;
 };
 
 // iPhone apps in beta. Screens are {slug}-390.webp and -780.webp, the icon is
 // {slug}-icon.webp, all in public/apps, captured from the real apps with sample lists.
+// A demo is {slug}-demo.mp4 in the same folder. The app's own recorder overwrites it and both
+// screens after each build, so the address never changes and nothing here needs an edit.
 // The Apps block hides itself when this is empty.
 export const apps: App[] = [
   {
@@ -263,7 +267,8 @@ export const apps: App[] = [
     name: "Slather",
     line: "Rank your skincare without typing a score.",
     body: "Pick which of two products worked better. It builds your shelf, best first.",
-    alt: "A sample Slather shelf, with cleansers, toners and serums ranked from best to worst",
+    alt: "A sample Slather shelf, with a card for each kind of product in the color of its No. 1",
+    demo: "/apps/slather-demo.mp4",
     privacy: "/slather/privacy",
   },
   {
@@ -277,7 +282,7 @@ export const apps: App[] = [
 
 export const appsIntro = {
   heading: "Apps I’m making",
-  body: "Three iPhone apps I build as a hobby. I’m redesigning them right now, so these screens show the older look. The betas are on TestFlight, Apple’s app for trying things early.",
+  body: "Three iPhone apps I build as a hobby. Slather is playing its latest build. The other two are mid-redesign, so their screens show the older look. The betas are on TestFlight, Apple’s app for trying things early.",
   formHeading: "Not on the TestFlight yet?",
   formBody: "Send me your name and the email you use for your Apple account. I add people by hand, then Apple emails you the invite.",
   needs: "You need an iPhone on iOS 16.4 or later. Slather and Spritzy are for people 18 and over.",
