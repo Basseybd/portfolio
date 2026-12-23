@@ -13,6 +13,7 @@ import { useState, type FocusEvent, type PointerEvent } from "react";
 import PixelField from "@/components/landing/PixelField";
 import { WorldLink } from "@/components/transition/WorldTransition";
 import { favorites, site } from "@/lib/content";
+import { MARK_H, MARK_W, letterPath, loose, spark, sparkColors } from "@/lib/mark";
 import styles from "./Doors.module.css";
 
 type Side = "work" | "life";
@@ -59,6 +60,10 @@ export default function Doors({ workHref = "/work", lifeHref = "/life", ready = 
     >
       <div className={styles.top}>
         <h1 id="doors-name" className={styles.name}>
+          <svg aria-hidden data-mark viewBox={`0 0 ${MARK_W} ${MARK_H}`} width={MARK_W * 2} height={MARK_H * 2} shapeRendering="crispEdges">
+            <path fill="currentColor" d={`${letterPath}M${loose[0]} ${loose[1]}h1v1h-1z`} />
+            <rect x={spark[0]} y={spark[1]} width="1" height="1" fill={sparkColors[0]} />
+          </svg>
           {site.name}
         </h1>
         <p className={styles.where}>{site.location}</p>

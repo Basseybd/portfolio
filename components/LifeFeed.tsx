@@ -53,7 +53,7 @@ export default function LifeFeed({ photos, seeAll, lens }: { photos: Photo[]; se
         ))}
       </ul>
       {seeAll ? (
-        <WorldLink href={seeAll.href} world="photos" className="btn-chrome mt-12 inline-block px-6 py-3.5 text-[1rem] font-medium">
+        <WorldLink href={seeAll.href} world="photos" className="btn mt-12 inline-block px-6 py-3.5 text-[1rem] font-medium">
           {seeAll.label}
         </WorldLink>
       ) : null}

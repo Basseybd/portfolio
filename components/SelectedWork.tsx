@@ -78,7 +78,7 @@ export default function SelectedWork() {
             entry says exactly what my part was.
           </p>
           <div className="sticky top-16 z-10 -mx-1 mt-6 bg-ground px-1 pb-3 pt-3 [@media(max-height:500px)]:static lg:static lg:mx-0 lg:mt-10 lg:p-0">
-            <div className="chrome-bezel p-[3px]">
+            <div>
               <WorkPixels
                 picture={shown.picture}
                 className="h-[clamp(9rem,24svh,13rem)] w-full lg:h-[min(30rem,calc(100svh-23rem))] lg:min-h-[14rem]"

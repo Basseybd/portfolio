@@ -101,7 +101,7 @@ export default async function SharedPlanPage({ params }: Props) {
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
         <a
           href={`${IMPORT_SCHEME}${code}`}
-          className="btn-chrome inline-flex min-h-12 items-center rounded-full px-7 text-[1rem] font-medium"
+          className="btn inline-flex min-h-12 items-center rounded-full px-7 text-[1rem] font-medium"
         >
           Open in Scuff
         </a>

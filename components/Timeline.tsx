@@ -126,14 +126,14 @@ export default function Timeline({ items }: { items: Milestone[] }) {
               >
                 <span
                   aria-hidden
-                  className="absolute -left-[4px] top-3 h-[7px] w-[7px] rounded-full bg-chrome-light group-data-[pinned=true]/tl:left-0 group-data-[pinned=true]/tl:top-[calc(7.75rem-3px)]"
+                  className="absolute -left-[4px] top-3 h-[7px] w-[7px] bg-rice group-data-[pinned=true]/tl:left-0 group-data-[pinned=true]/tl:top-[calc(7.75rem-3px)]"
                 />
                 <p className="font-display text-[2.6rem] font-medium leading-none tracking-[-0.02em] text-rice transition-colors duration-500 group-data-[pinned=true]/tl:text-[4.5rem] group-data-[on=false]/item:text-[#64686D]">
                   {m.year}
                 </p>
                 <span
                   aria-hidden
-                  className="mt-4 hidden h-16 w-px origin-top chrome-v transition-transform duration-700 ease-out group-data-[pinned=true]/tl:ml-[3px] group-data-[pinned=true]/tl:mt-[3.25rem] group-data-[pinned=true]/tl:block group-data-[on=false]/item:scale-y-0"
+                  className="mt-4 hidden h-16 w-px origin-top bg-silver transition-transform duration-700 ease-out group-data-[pinned=true]/tl:ml-[3px] group-data-[pinned=true]/tl:mt-[3.25rem] group-data-[pinned=true]/tl:block group-data-[on=false]/item:scale-y-0"
                 />
                 <div className="mt-4 transition-[opacity,transform] duration-700 ease-out group-data-[on=false]/item:translate-y-3 group-data-[on=false]/item:opacity-0">
                   <h3 className="text-[1.15rem] font-bold leading-snug">{m.title}</h3>
@@ -148,7 +148,7 @@ export default function Timeline({ items }: { items: Milestone[] }) {
 
         <div aria-hidden className="page hidden pb-10 group-data-[pinned=true]/tl:block">
           <div className="h-px w-full bg-graphite-rule">
-            <div ref={barRef} className="h-px w-full origin-left scale-x-0 chrome" />
+            <div ref={barRef} className="h-px w-full origin-left scale-x-0 bg-rice" />
           </div>
         </div>
       </div>

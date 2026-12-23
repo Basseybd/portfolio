@@ -78,7 +78,7 @@ export default function LifePage() {
           <p className="mt-3 max-w-[30rem] text-[1.0625rem] leading-relaxed text-silver">{life.body}</p>
           <div className="mt-8">
           <div className="flex flex-wrap gap-3">
-            <WorldLink href={seeAll.href} world="photos" className="btn-chrome px-6 py-3.5 text-[1rem] font-medium">
+            <WorldLink href={seeAll.href} world="photos" className="btn px-6 py-3.5 text-[1rem] font-medium">
               {seeAll.label}
             </WorldLink>
             <a
