@@ -79,51 +79,72 @@ test("without scripts the form still posts, and never puts details in the addres
   await context.close();
 });
 
-test("the Slather demo plays in its phone while it is on screen, and pauses on request", async ({ page }) => {
+// Spritzy's demo lives on its own site. Tests answer for it, so they never depend on that site.
+async function spritzy(page: Page) {
+  await page.route("https://top-notes-woad.vercel.app/**", (route) =>
+    route.fulfill({ path: "public/apps/slather-demo.mp4", contentType: "video/mp4" }),
+  );
+}
+
+const demos = ["Scuff", "Slather", "Spritzy"];
+for (const name of demos) {
+  test(`the ${name} demo plays in its phone while it is on screen, and pauses on request`, async ({ page }) => {
+    await spritzy(page);
+    await page.goto("/work", { waitUntil: "networkidle" });
+    await expect(page.locator("#apps video")).toHaveCount(3);
+    const video = page.locator("#apps video").nth(demos.indexOf(name));
+    const state = () => video.evaluate((v: HTMLVideoElement) => ({ paused: v.paused, time: v.currentTime, muted: v.muted }));
+    // Nothing plays or downloads before the visitor gets there.
+    expect(await state()).toMatchObject({ paused: true, time: 0 });
+
+    await video.scrollIntoViewIfNeeded();
+    const pause = page.getByRole("button", { name: `Pause the ${name} demo` });
+    await expect(pause).toBeVisible();
+    await expect.poll(async () => (await state()).time).toBeGreaterThan(0.2);
+    expect((await state()).muted).toBe(true);
+    await expect(video).toHaveCSS("opacity", "1");
+
+    // The button clears a thumb, sits inside the page, and does not cover the app's name.
+    const button = (await pause.boundingBox())!;
+    const icon = (await page.getByRole("heading", { name }).locator("img").boundingBox())!;
+    expect(button.width).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.x).toBeGreaterThan(icon.x + icon.width + 80);
+
+    await pause.click();
+    await expect.poll(async () => (await state()).paused).toBe(true);
+    await page.getByRole("button", { name: `Play the ${name} demo` }).click();
+    await expect.poll(async () => (await state()).paused).toBe(false);
+
+    // Scrolled away, it stops.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(async () => (await state()).paused).toBe(true);
+  });
+}
+
+test("a demo that can't load leaves its still up", async ({ page }) => {
+  await page.route("https://top-notes-woad.vercel.app/**", (route) => route.abort());
   await page.goto("/work", { waitUntil: "networkidle" });
-  const video = page.locator("#apps video");
-  await expect(video).toHaveCount(1);
-  const state = () => video.evaluate((v: HTMLVideoElement) => ({ paused: v.paused, time: v.currentTime, muted: v.muted }));
-  // Nothing plays or downloads before the visitor gets there.
-  expect(await state()).toMatchObject({ paused: true, time: 0 });
-
+  const video = page.locator("#apps video").nth(2);
   await video.scrollIntoViewIfNeeded();
-  const pause = page.getByRole("button", { name: "Pause the Slather demo" });
-  await expect(pause).toBeVisible();
-  await expect.poll(async () => (await state()).time).toBeGreaterThan(0.2);
-  expect((await state()).muted).toBe(true);
-  await expect(video).toHaveCSS("opacity", "1");
-
-  // The button clears a thumb, sits inside the page, and does not cover the app's name.
-  const button = (await pause.boundingBox())!;
-  const name = (await page.getByRole("heading", { name: "Slather" }).locator("img").boundingBox())!;
-  expect(button.width).toBeGreaterThanOrEqual(44);
-  expect(button.height).toBeGreaterThanOrEqual(44);
-  expect(button.x).toBeGreaterThan(name.x + name.width + 80);
-
-  await pause.click();
-  await expect.poll(async () => (await state()).paused).toBe(true);
-  await page.getByRole("button", { name: "Play the Slather demo" }).click();
-  await expect.poll(async () => (await state()).paused).toBe(false);
-
-  // Scrolled away, it stops.
-  await page.locator("#testflight").getByRole("button", { name: "Ask for an invite" }).scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await expect.poll(async () => (await state()).paused).toBe(true);
+  await page.waitForTimeout(600);
+  await expect(video).toHaveCSS("opacity", "0");
+  await expect(page.getByAltText(/^Spritzy asking/)).toBeVisible();
 });
 
-test("with reduced motion the demo waits for the play button", async ({ browser }) => {
+test("with reduced motion the demos wait for the play button", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
+  await spritzy(page);
   await page.goto("/work", { waitUntil: "networkidle" });
-  const video = page.locator("#apps video");
+  const video = page.locator("#apps video").nth(1);
   await video.scrollIntoViewIfNeeded();
   const play = page.getByRole("button", { name: "Play the Slather demo" });
   await expect(play).toBeVisible();
   await page.waitForTimeout(600);
-  const paused = () => video.evaluate((v: HTMLVideoElement) => v.paused);
-  expect(await paused()).toBe(true);
+  const paused = () => page.locator("#apps video").evaluateAll((all) => all.map((v) => (v as HTMLVideoElement).paused));
+  expect(await paused()).toEqual([true, true, true]);
   await play.click();
-  await expect.poll(paused).toBe(false);
+  await expect.poll(paused).toEqual([true, false, true]);
   await context.close();
 });

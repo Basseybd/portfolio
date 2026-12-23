@@ -16,7 +16,8 @@ in-app browser (iOS WebKit).
   you open one row at a time beside the pixel panel (`WorkPixels`, one picture
   per project, set by `picture` in `lib/content.ts`), pinned experience
   timeline, the iPhone apps with side builds and a TestFlight sign-up under
-  them (`apps` and `sideBuilds`, screens in `public/apps`, short links `/apps`
+  them (`apps` and `sideBuilds`, each playing its own recording in a phone
+  frame, stills in `public/apps`, short links `/apps`
   and `/testflight`), a short Off the clock band that points to `/life`,
   contact with the orb. The pixel panel is this page's one authored moment.
 - `/life` Quick and short. Bio on the left (pinned on wide screens): "Hey, I'm Bassey.", links to `/photos` and @bassey.jpeg, a one-line "Book a shoot" and a line pointing to OTL. The first photo is him with his camera, captioned "That's me" (`life.me`), then the favorites in the order of `favorites` in `lib/content.ts`. Wide screens: a flat stack (`PhotoStack`) pinned beside the bio; scroll picks the photo and a timed wipe (a band in its accent color, then the photo) always finishes, the photo drifts a little with scroll and a hairline shows progress. Phones and tablets: a plain feed (`LifeFeed`) with color-block reveals, never pinned. Both end on "See all photos". Under them, "Shop my closet" (`Closet`, `closet` in `lib/content.ts`) lists his Depop, Vinted and Poshmark as hairline rows; `/shop` lands there. Tap a photo for the lightbox, which grows out of it. Reduced motion and no-JS on wide screens get the print deck instead.
