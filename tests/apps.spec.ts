@@ -232,7 +232,7 @@ test("a demo that can't load leaves its still up", async ({ page }) => {
   await expect(phone).toHaveAttribute("data-open", "santal");
   await page.waitForTimeout(600);
   await expect(video("Santal")).toHaveCSS("opacity", "0");
-  await expect(page.getByAltText(/^Santal asking/)).toBeVisible();
+  await expect(page.getByAltText(/^Your spray in Santal/)).toBeVisible();
 });
 
 test("with reduced motion nothing opens until it's picked", async ({ browser }) => {
