@@ -244,6 +244,8 @@ export type App = {
   alt: string;
   /** A short silent demo that loops in the phone frame. The screen above is its first or last frame. */
   demo?: string;
+  /** A live icon URL, pulled from the app's own site so it tracks the latest icon. Falls back to the local {slug}-icon.webp when absent. */
+  icon?: string;
   /** The published privacy policy, when there is one on this site. */
   privacy?: string;
 };
@@ -252,8 +254,9 @@ export type App = {
 // {slug}-icon.webp, all in public/apps, captured from the real apps with sample lists.
 // Every app also has a demo, and none of them needs an edit here when it's recorded again:
 // Scuff and Slather: {slug}-demo.mp4 in the same folder. Their recorders write that file.
-// Spritzy: played from its own site, where each new recording replaces the last at the same
-// address. next.config.js allows that one host. If it can't load, the still stays up.
+// Spritzy: the demo and the icon both come from its own site, so each new recording or icon
+// replaces the last at the same address. next.config.js allows that one host. If the demo
+// can't load, the still stays up.
 // The Apps block hides itself when this is empty.
 export const apps: App[] = [
   {
@@ -281,6 +284,7 @@ export const apps: App[] = [
     body: "Same idea for fragrance, and your list turns into a cloud of the notes you like.",
     alt: "Spritzy asking for three perfumes you love, with bottles to pick from",
     demo: "https://top-notes-woad.vercel.app/demo/spritzy.mp4",
+    icon: "https://top-notes-woad.vercel.app/apple-touch-icon.png",
   },
 ];
 

@@ -30,7 +30,7 @@ export default function Apps() {
                 <h3 className="flex items-center gap-3 font-display text-[1.6rem] font-medium leading-tight">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={`/apps/${a.slug}-icon.webp`}
+                    src={a.icon ?? `/apps/${a.slug}-icon.webp`}
                     width={192}
                     height={192}
                     alt=""

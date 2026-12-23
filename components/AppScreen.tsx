@@ -116,7 +116,7 @@ export default function AppScreen({ app }: { app: App }) {
               />
             )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/apps/${app.slug}-icon.webp`} width={192} height={192} alt="" loading="lazy" decoding="async" className="app-icon" />
+            <img src={app.icon ?? `/apps/${app.slug}-icon.webp`} width={192} height={192} alt="" loading="lazy" decoding="async" className="app-icon" />
           </div>
         </div>
       </div>
