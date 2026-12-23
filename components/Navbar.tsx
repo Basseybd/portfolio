@@ -13,9 +13,11 @@ const links = [
   { href: "/work#apps", label: "Apps" },
   { href: "/work#contact", label: "Contact" },
 ];
+// Two worlds, like the doors on the home page. The photos are part of Life, so
+// /photos has no link of its own here: Life is the way in, and it's lit there.
 const lifeColor = favorites[0]?.accent;
 
-// On /work a section link glides there; from any other page it floods over to
+// On /work a section link glides there; from any other page it turns over to
 // /work and lands on the section under the cover. Never a hard jump.
 function SectionLink({ onWork, ...props }: Omit<WorldLinkProps, "world"> & { onWork: boolean }) {
   return onWork ? <Link {...props} /> : <WorldLink world="work" {...props} />;
@@ -67,19 +69,10 @@ export default function Navbar() {
               href="/life"
               world="life"
               color={lifeColor}
-              className="text-[0.975rem] text-stone transition-colors duration-200 hover:text-ink"
-            >
-              Life
-            </WorldLink>
-          </li>
-          <li>
-            <WorldLink
-              href="/photos"
-              world="photos"
-              aria-current={onPhotos ? "page" : undefined}
+              aria-current={onPhotos ? "true" : undefined}
               className={`text-[0.975rem] transition-colors duration-200 hover:text-ink ${onPhotos ? here : "text-stone"}`}
             >
-              Photos
+              Life
             </WorldLink>
           </li>
           <li>
@@ -133,17 +126,6 @@ export default function Navbar() {
               className="block py-3.5 font-display text-[1.5rem] font-medium"
             >
               Life
-            </WorldLink>
-          </li>
-          <li className="border-b border-rule">
-            <WorldLink
-              href="/photos"
-              world="photos"
-              aria-current={onPhotos ? "page" : undefined}
-              onClick={() => setOpen(false)}
-              className="block py-3.5 font-display text-[1.5rem] font-medium"
-            >
-              Photos
             </WorldLink>
           </li>
           <li className="border-b border-rule">

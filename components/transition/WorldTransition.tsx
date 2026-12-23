@@ -1,10 +1,10 @@
 "use client";
 
-// Carries a visitor from one world to the other. go() floods the screen from
-// the point they clicked with flat squares in that world's color (graphite for
-// Work, the photo's own color for Life, the pale ground for Photos and
-// home), pushes the route while covered, then
-// lifts the cover off the new page once it has rendered.
+// Carries a visitor from one world to the other. go() turns the screen over in
+// big flat pixels, top left to bottom right, in that world's color (graphite for
+// Work, the photo's own color for Life, the pale ground for Photos and home),
+// pushes the route while covered, then turns them away again once the new page
+// has rendered.
 //
 // Mount WorldTransitionProvider once, high in the tree, so it survives route
 // changes. Pages can listen for the "worldtransition:reveal" window event, or
@@ -30,10 +30,6 @@ import styles from "./WorldTransition.module.css";
 
 export type World = "work" | "life" | "photos" | "home";
 export type GoOptions = {
-  /** Viewport x of the click. Defaults to the center of the screen. */
-  x?: number;
-  /** Viewport y of the click. Defaults to the center of the screen. */
-  y?: number;
   world: World;
   /** Life only: the accent of the photo that was showing. */
   color?: string;
@@ -47,12 +43,11 @@ type ContextValue = {
 
 const WorldTransitionContext = createContext<ContextValue | null>(null);
 
-const COVER_MS = 520;
-const REVEAL_MS = 460;
+const COVER_MS = 620;
+const REVEAL_MS = 580;
 const FADE_IN_MS = 160;
 const FADE_OUT_MS = 240;
 const SAFETY_MS = 6000;
-const LIFT_EASE = "cubic-bezier(0.76, 0, 0.24, 1)";
 const DEFAULT_LIFE_COLOR = "#2F6FD0";
 
 type Run = {
@@ -65,6 +60,7 @@ type Run = {
   timer: number;
   anims: Animation[];
   raf: number;
+  draw: ((k: number, leaving: boolean) => void) | null;
   detail: { world: World; color?: string };
 };
 
@@ -91,9 +87,10 @@ const worldColor = (world: World, color?: string) =>
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-// The screen fills with flat squares from the point you touched. Each one is a
-// touch lighter or darker as it lands, then they all settle into one color.
-function flood(canvas: HTMLCanvasElement, x: number, y: number, color: string) {
+// The screen turns over in big flat pixels, in a diagonal wave from the top left
+// to the bottom right. Each one swings in edge first, catching a little light, and
+// swings away again in the same order to show the new page.
+function tiles(canvas: HTMLCanvasElement, color: string) {
   const ctx = canvas.getContext("2d");
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
@@ -101,37 +98,30 @@ function flood(canvas: HTMLCanvasElement, x: number, y: number, color: string) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
-  const cell = Math.round(Math.max(22, Math.min(44, Math.sqrt(w * h) / 28)) * dpr);
-  const px = x * dpr;
-  const py = y * dpr;
-  // The grid is centered on the touch, so the first square opens right under it.
-  const ox = ((px - cell / 2) % cell) - cell;
-  const oy = ((py - cell / 2) % cell) - cell;
-  const far = Math.hypot(Math.max(px, canvas.width - px), Math.max(py, canvas.height - py)) + cell;
-  const tones = [mix(color, "#ffffff", 0.14), mix(color, "#ffffff", 0.06), color, mix(color, "#000000", 0.1)];
-  const cells: { x: number; y: number; at: number; tone: number }[] = [];
-  for (let gy = oy, r = 0; gy < canvas.height; gy += cell, r++) {
-    for (let gx = ox, c = 0; gx < canvas.width; gx += cell, c++) {
-      const s = Math.sin(c * 127.1 + r * 311.7) * 43758.5453;
-      const n = s - Math.floor(s);
-      cells.push({
-        x: gx,
-        y: gy,
-        at: (Math.hypot(gx + cell / 2 - px, gy + cell / 2 - py) / far) * 0.6 + n * 0.18,
-        tone: Math.floor(n * 97) % tones.length,
-      });
-    }
-  }
-  return (k: number) => {
+  const cell = Math.round(Math.max(36, Math.min(72, Math.sqrt(w * h) / 18)) * dpr);
+  const cols = Math.ceil(canvas.width / cell);
+  const rows = Math.ceil(canvas.height / cell);
+  // From edge on to face on.
+  const light = Array.from({ length: 9 }, (_, i) => mix(color, "#ffffff", 0.34 * (1 - i / 8)));
+  const TURN = 0.34; // how much of the move one pixel takes
+  const last = Math.max(1, cols + rows - 2);
+  return (k: number, leaving: boolean) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const q of cells) {
-      const s = clamp((k - q.at) / 0.22);
-      if (s <= 0) continue;
-      const size = Math.round(cell * (1 - (1 - s) * (1 - s)));
-      ctx.fillStyle = k > 0.92 ? color : tones[q.tone];
-      // One pixel of overlap once full, so no seam shows between squares.
-      const grow = s >= 1 ? 1 : 0;
-      ctx.fillRect(Math.round(q.x + (cell - size) / 2), Math.round(q.y + (cell - size) / 2), size + grow, size + grow);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const s = Math.sin(c * 127.1 + r * 311.7) * 43758.5453;
+        const n = s - Math.floor(s);
+        const at = ((c + r) / last) * 0.9 + n * 0.1;
+        const t = clamp((k - at * (1 - TURN)) / TURN);
+        const face = leaving ? Math.cos((t * Math.PI) / 2) : Math.sin((t * Math.PI) / 2);
+        if (face < 0.02) continue;
+        const width = face > 0.985 ? cell + 1 : cell * face;
+        // Mid turn it is a little shorter too, so each one reads as its own pixel.
+        const height = face > 0.985 ? cell + 1 : cell * (0.72 + 0.28 * face);
+        ctx.fillStyle = light[Math.round(face * 8)];
+        // One pixel of overlap, so no seam shows between them.
+        ctx.fillRect(Math.round(c * cell + (cell - Math.min(cell, width)) / 2), Math.round(r * cell + (cell - Math.min(cell, height)) / 2), Math.round(width), Math.round(height));
+      }
     }
   };
 }
@@ -150,7 +140,7 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLDivElement>(null);
-  const floodRef = useRef<HTMLCanvasElement>(null);
+  const pixelsRef = useRef<HTMLCanvasElement>(null);
   const run = useRef<Run | null>(null);
   const [phase, setPhaseState] = useState<TransitionPhase>("idle");
 
@@ -196,14 +186,22 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
     if (r.reduce) {
       anims = [front.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_OUT_MS, easing: "ease-out", fill: "forwards" })];
     } else {
-      // It lifts off the page with a loose edge of squares under it (.field::after).
-      anims = [
-        front.animate([{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(0, calc(-100% - 60px), 0)" }], {
-          duration: REVEAL_MS,
-          easing: LIFT_EASE,
-          fill: "forwards",
-        }),
-      ];
+      anims = [];
+      const draw = r.draw;
+      if (draw) {
+        await new Promise<void>((resolve) => {
+          const t0 = performance.now();
+          // Frames stop in a hidden tab, so a timer can end it too.
+          r.timer = window.setTimeout(resolve, REVEAL_MS + 600);
+          const tick = (now: number) => {
+            const k = clamp((now - t0) / REVEAL_MS);
+            draw(k, true);
+            if (k >= 1) resolve();
+            else r.raf = requestAnimationFrame(tick);
+          };
+          r.raf = requestAnimationFrame(tick);
+        });
+      }
     }
     r.anims.push(...anims);
     await Promise.all(anims.map((a) => a.finished)).catch(() => undefined);
@@ -233,7 +231,7 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
       if (run.current) return;
       const root = rootRef.current;
       const front = frontRef.current;
-      const canvas = floodRef.current;
+      const canvas = pixelsRef.current;
       const target = new URL(href, window.location.href);
       if (target.origin !== window.location.origin) {
         window.location.assign(target.href);
@@ -256,15 +254,10 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
         timer: 0,
         anims: [],
         raf: 0,
+        draw: null,
         detail: { world: options.world, color: options.world === "life" ? options.color || DEFAULT_LIFE_COLOR : undefined },
       };
       run.current = r;
-
-      const box = root.getBoundingClientRect();
-      const w = box.width || window.innerWidth;
-      const h = box.height || window.innerHeight;
-      const x = options.x ?? w / 2;
-      const y = options.y ?? h / 2;
 
       root.dataset.world = options.world;
       const color = worldColor(options.world, options.color);
@@ -282,7 +275,8 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
       root.removeAttribute("data-reduce");
       setPhase("cover");
 
-      const draw = flood(canvas, x, y, color);
+      const draw = tiles(canvas, color);
+      r.draw = draw;
       let done = false;
       const land = () => {
         if (done || run.current !== r) return;
@@ -294,11 +288,11 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
       const t0 = performance.now();
       const tick = (now: number) => {
         const k = clamp((now - t0) / COVER_MS);
-        draw(k);
+        draw(k, false);
         if (k >= 1) land();
         else r.raf = requestAnimationFrame(tick);
       };
-      draw(0);
+      draw(0, false);
       r.raf = requestAnimationFrame(tick);
       // Frames stop in a hidden tab; the page still has to change.
       r.timer = window.setTimeout(land, COVER_MS + 600);
@@ -336,11 +330,14 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
         timer: 0,
         anims: [],
         raf: 0,
+        draw: null,
         detail: { world, color: world === "life" ? DEFAULT_LIFE_COLOR : undefined },
       };
       run.current = r;
       root.dataset.world = world;
       root.style.setProperty("--wt-color", worldColor(world));
+      r.draw = pixelsRef.current ? tiles(pixelsRef.current, worldColor(world)) : null;
+      r.draw?.(1, false);
       setPhase("hold");
       r.timer = window.setTimeout(() => void reveal(), SAFETY_MS);
     };
@@ -356,7 +353,7 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
     <WorldTransitionContext.Provider value={value}>
       {children}
       <div ref={rootRef} className={styles.root} aria-hidden="true">
-        <canvas ref={floodRef} className={styles.flood} />
+        <canvas ref={pixelsRef} className={styles.pixels} />
         <div ref={frontRef} className={styles.front}>
           <div className={styles.field} />
         </div>
@@ -366,7 +363,7 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * Returns { go, phase }. go(href, { x, y, world, color }) runs the transition.
+ * Returns { go, phase }. go(href, { world, color }) runs the transition.
  * Outside the provider, go falls back to a plain client navigation.
  */
 export function useWorldTransition(): ContextValue {
@@ -385,8 +382,8 @@ export type WorldLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href
 };
 
 /**
- * A link that crosses worlds. Plain clicks and taps run the transition from
- * the pointer (or from the link's center for keyboard). Modified clicks, other
+ * A link that crosses worlds. Plain clicks and taps run the transition.
+ * Modified clicks, other
  * targets, and no-JS visits behave like a normal link.
  */
 export const WorldLink = forwardRef<HTMLAnchorElement, WorldLinkProps>(function WorldLink(
@@ -401,14 +398,7 @@ export const WorldLink = forwardRef<HTMLAnchorElement, WorldLinkProps>(function 
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (target && target !== "_self") return;
     e.preventDefault();
-    let x = e.clientX;
-    let y = e.clientY;
-    if (e.detail === 0 || (x === 0 && y === 0)) {
-      const b = e.currentTarget.getBoundingClientRect();
-      x = b.left + b.width / 2;
-      y = b.top + b.height / 2;
-    }
-    go(href, { x, y, world, color });
+    go(href, { world, color });
   };
 
   return <Link ref={ref} href={href} target={target} prefetch={prefetch} onClick={handleClick} {...rest} />;

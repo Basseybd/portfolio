@@ -141,12 +141,23 @@ test("the intro builds the B once per session, and a key skips it", async ({ pag
   await expect(skip).toBeHidden();
 });
 
-test("a door floods the screen and opens the page", async ({ page }) => {
+test("a page change covers the screen and opens the page", async ({ page }) => {
   await page.goto("/work", { waitUntil: "networkidle" });
   await page.locator("footer").getByRole("link", { name: "Life", exact: true }).click();
   await expect(page).toHaveURL(/\/life$/);
   await expect(page.locator("html")).not.toHaveAttribute("data-world-transition");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("photos live inside Life in the nav", async ({ page, isMobile }) => {
+  await page.goto("/photos", { waitUntil: "networkidle" });
+  if (isMobile) await page.locator("header button").first().click();
+  const header = page.locator("header");
+  await expect(header.getByRole("link", { name: "Life", exact: true })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Photos", exact: true })).toHaveCount(0);
+  if (!isMobile) await expect(header.getByRole("link", { name: "Life", exact: true })).toHaveAttribute("aria-current", "true");
+  await page.goto("/life");
+  await expect(page.getByRole("link", { name: /See all .*photos/ }).first()).toBeVisible();
 });
 
 test("the hand by the contact form follows the form", async ({ page }) => {
