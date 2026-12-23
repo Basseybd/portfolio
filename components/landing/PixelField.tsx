@@ -2,8 +2,8 @@
 
 // Pixel abstracts for the two doors.
 //
-// Work: a halftone field of silver squares on graphite. The field is the same
-// liquid chrome as the preloader, quantized to a few levels, each level a
+// Work: a halftone field of silver squares on graphite. The field is a
+// rippling reflection, quantized to a few levels, each level a
 // square of a different size. Hovering speeds it up and the cursor lights the
 // squares around it.
 //
@@ -295,7 +295,7 @@ export default function PixelField(props: PixelFieldProps) {
       images[i] = img;
     };
 
-    // Work: the preloader's liquid chrome, as pixels. A rippling surface
+    // Work: a rippling surface
     // reflects a bright sky over a dark floor; where it folds, the horizon
     // shows as a hard line of white squares.
     const surface = (px: number, py: number, t: number) =>

@@ -50,7 +50,7 @@ export default function AppScreen({ app }: { app: App }) {
 
   return (
     <div className="relative">
-      <div className="chrome-bezel overflow-hidden rounded-[2.2rem] p-[4px] md:rounded-[2.4rem] md:p-[5px]">
+      <div className="bg-ink overflow-hidden rounded-[2.2rem] p-[4px] md:rounded-[2.4rem] md:p-[5px]">
         <div className="relative overflow-hidden rounded-[1.95rem] md:rounded-[2.1rem]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

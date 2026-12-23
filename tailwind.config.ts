@@ -1,8 +1,6 @@
 import type { Config } from "tailwindcss";
 
-// Silver and chrome: a pale silver ground, graphite, brushed aluminum, and
-// polished chrome details (see the .chrome utilities in globals.css). The
-// photos are the only real color on the page.
+// A pale ground, graphite and ink, all flat. The photos are the only real color.
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
@@ -25,7 +23,6 @@ const config: Config = {
         display: ["'Shippori Mincho'", "'Hiragino Mincho ProN'", "Georgia", "serif"],
         sans: ["'Zen Kaku Gothic New'", "system-ui", "sans-serif"],
         mono: ["'Fragment Mono'", "ui-monospace", "monospace"],
-        condensed: ["'Saira Extra Condensed'", "'Arial Narrow'", "sans-serif"],
       },
       maxWidth: { page: "84rem" },
     },

@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useForm, ValidationError } from "@formspree/react";
-import ThinkingOrb, { type OrbState } from "@/components/ThinkingOrb";
+import PixelHand, { type HandState } from "@/components/PixelHand";
 
 const field =
   "mt-1 w-full border-0 border-b border-ink/30 bg-transparent px-0 py-2.5 text-[1.0625rem] text-ink placeholder:text-steel transition-colors duration-200 hover:border-ink/60 focus:border-ink focus:outline-none focus:ring-0";
 
 const errorClass = "mt-1.5 block text-[0.9rem] font-medium text-ink underline decoration-ink/40";
 
-const STATUS: Record<OrbState, string> = {
+const STATUS: Record<HandState, string> = {
   idle: "Ready when you are",
   typing: "Reading along…",
   thinking: "Sending…",
@@ -31,7 +31,7 @@ export default function ContactForm() {
     timer.current = setTimeout(() => setTyping(false), 1400);
   };
 
-  const orbState: OrbState = state.succeeded
+  const hand: HandState = state.succeeded
     ? "done"
     : state.submitting
       ? "thinking"
@@ -41,12 +41,10 @@ export default function ContactForm() {
 
   return (
     <div>
-      <div className="mb-5 flex items-center gap-3">
-        <div className="-ml-6 h-28 w-28 shrink-0 sm:h-40 sm:w-40">
-          <ThinkingOrb state={orbState} />
-        </div>
+      <div className="mb-8 flex items-center gap-5">
+        <PixelHand state={hand} className="h-[5.625rem] w-[5.625rem] shrink-0 sm:h-[6.75rem] sm:w-[6.75rem]" />
         <p role="status" aria-live="polite" className="text-[0.95rem] text-steel">
-          {STATUS[orbState]}
+          {STATUS[hand]}
         </p>
       </div>
 

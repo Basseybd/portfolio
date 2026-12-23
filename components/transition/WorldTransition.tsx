@@ -1,8 +1,8 @@
 "use client";
 
 // Carries a visitor from one world to the other. go() floods the screen from
-// the point they clicked, in that world's material (graphite and chrome for
-// Work, the photo's own color for Life, pale silver and chrome for Photos and
+// the point they clicked with flat squares in that world's color (graphite for
+// Work, the photo's own color for Life, the pale ground for Photos and
 // home), pushes the route while covered, then
 // lifts the cover off the new page once it has rendered.
 //
@@ -47,16 +47,11 @@ type ContextValue = {
 
 const WorldTransitionContext = createContext<ContextValue | null>(null);
 
-const COVER_MS = 430;
-const REVEAL_MS = 400;
-const TRAIL_MS = 40;
-const SHEEN_MS = 980;
+const COVER_MS = 520;
+const REVEAL_MS = 460;
 const FADE_IN_MS = 160;
 const FADE_OUT_MS = 240;
 const SAFETY_MS = 6000;
-const RIM_PX = 3;
-const START_PX = 14;
-const COVER_EASE = "cubic-bezier(0.6, 0.04, 0.3, 1)";
 const LIFT_EASE = "cubic-bezier(0.76, 0, 0.24, 1)";
 const DEFAULT_LIFE_COLOR = "#2F6FD0";
 
@@ -69,6 +64,7 @@ type Run = {
   revealing: boolean;
   timer: number;
   anims: Animation[];
+  raf: number;
   detail: { world: World; color?: string };
 };
 
@@ -88,6 +84,58 @@ function mix(hex: string, target: string, amount: number) {
   return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
+const WORLD_COLOR: Record<Exclude<World, "life">, string> = { work: "#17181a", photos: "#e3e4e2", home: "#e3e4e2" };
+// The photo's color, taken a little toward graphite so it reads rich, not loud.
+const worldColor = (world: World, color?: string) =>
+  world === "life" ? mix(color || DEFAULT_LIFE_COLOR, "#17181a", 0.3) : WORLD_COLOR[world];
+
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
+// The screen fills with flat squares from the point you touched. Each one is a
+// touch lighter or darker as it lands, then they all settle into one color.
+function flood(canvas: HTMLCanvasElement, x: number, y: number, color: string) {
+  const ctx = canvas.getContext("2d");
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (!ctx || !w || !h) return null;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const cell = Math.round(Math.max(22, Math.min(44, Math.sqrt(w * h) / 28)) * dpr);
+  const px = x * dpr;
+  const py = y * dpr;
+  // The grid is centered on the touch, so the first square opens right under it.
+  const ox = ((px - cell / 2) % cell) - cell;
+  const oy = ((py - cell / 2) % cell) - cell;
+  const far = Math.hypot(Math.max(px, canvas.width - px), Math.max(py, canvas.height - py)) + cell;
+  const tones = [mix(color, "#ffffff", 0.14), mix(color, "#ffffff", 0.06), color, mix(color, "#000000", 0.1)];
+  const cells: { x: number; y: number; at: number; tone: number }[] = [];
+  for (let gy = oy, r = 0; gy < canvas.height; gy += cell, r++) {
+    for (let gx = ox, c = 0; gx < canvas.width; gx += cell, c++) {
+      const s = Math.sin(c * 127.1 + r * 311.7) * 43758.5453;
+      const n = s - Math.floor(s);
+      cells.push({
+        x: gx,
+        y: gy,
+        at: (Math.hypot(gx + cell / 2 - px, gy + cell / 2 - py) / far) * 0.6 + n * 0.18,
+        tone: Math.floor(n * 97) % tones.length,
+      });
+    }
+  }
+  return (k: number) => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const q of cells) {
+      const s = clamp((k - q.at) / 0.22);
+      if (s <= 0) continue;
+      const size = Math.round(cell * (1 - (1 - s) * (1 - s)));
+      ctx.fillStyle = k > 0.92 ? color : tones[q.tone];
+      // One pixel of overlap once full, so no seam shows between squares.
+      const grow = s >= 1 ? 1 : 0;
+      ctx.fillRect(Math.round(q.x + (cell - size) / 2), Math.round(q.y + (cell - size) / 2), size + grow, size + grow);
+    }
+  };
+}
+
 const nextFrames = (count: number) =>
   new Promise<void>((resolve) => {
     const step = (left: number) => (left <= 0 ? resolve() : requestAnimationFrame(() => step(left - 1)));
@@ -102,10 +150,7 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLDivElement>(null);
-  const backRef = useRef<HTMLDivElement>(null);
-  const fieldRef = useRef<HTMLDivElement>(null);
-  const rimRef = useRef<HTMLDivElement>(null);
-  const sheenRef = useRef<HTMLDivElement>(null);
+  const floodRef = useRef<HTMLCanvasElement>(null);
   const run = useRef<Run | null>(null);
   const [phase, setPhaseState] = useState<TransitionPhase>("idle");
 
@@ -125,6 +170,7 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
     const r = run.current;
     if (r) {
       window.clearTimeout(r.timer);
+      cancelAnimationFrame(r.raf);
       r.anims.forEach((a) => a.cancel());
     }
     run.current = null;
@@ -137,8 +183,7 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
   const reveal = useCallback(async () => {
     const r = run.current;
     const front = frontRef.current;
-    const back = backRef.current;
-    if (!r || r.revealing || !front || !back) return;
+    if (!r || r.revealing || !front) return;
     r.revealing = true;
     window.clearTimeout(r.timer);
     // Give the new page two frames to paint before the cover moves.
@@ -151,10 +196,13 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
     if (r.reduce) {
       anims = [front.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_OUT_MS, easing: "ease-out", fill: "forwards" })];
     } else {
-      const lift = [{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(0, -100%, 0)" }];
+      // It lifts off the page with a loose edge of squares under it (.field::after).
       anims = [
-        front.animate(lift, { duration: REVEAL_MS, easing: LIFT_EASE, fill: "forwards" }),
-        back.animate(lift, { duration: REVEAL_MS, delay: TRAIL_MS, easing: LIFT_EASE, fill: "forwards" }),
+        front.animate([{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(0, calc(-100% - 60px), 0)" }], {
+          duration: REVEAL_MS,
+          easing: LIFT_EASE,
+          fill: "forwards",
+        }),
       ];
     }
     r.anims.push(...anims);
@@ -171,10 +219,6 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
       if (!r) return;
       r.covered = true;
       setPhase("hold");
-      // CSS takes over (no clip while holding); the cover animations can go.
-      r.anims.forEach((a) => {
-        if ((a.effect as KeyframeEffect | null)?.target !== sheenRef.current) a.cancel();
-      });
       router.push(href);
       // Same route (only the query or hash changed): nothing will re-render the path.
       if (r.to === r.from) r.arrived = true;
@@ -189,15 +233,13 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
       if (run.current) return;
       const root = rootRef.current;
       const front = frontRef.current;
-      const field = fieldRef.current;
-      const rim = rimRef.current;
-      const sheen = sheenRef.current;
+      const canvas = floodRef.current;
       const target = new URL(href, window.location.href);
       if (target.origin !== window.location.origin) {
         window.location.assign(target.href);
         return;
       }
-      if (!root || !front || !field || !rim || !sheen) {
+      if (!root || !front || !canvas) {
         router.push(href);
         return;
       }
@@ -213,6 +255,7 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
         revealing: false,
         timer: 0,
         anims: [],
+        raf: 0,
         detail: { world: options.world, color: options.world === "life" ? options.color || DEFAULT_LIFE_COLOR : undefined },
       };
       run.current = r;
@@ -224,17 +267,8 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
       const y = options.y ?? h / 2;
 
       root.dataset.world = options.world;
-      root.style.setProperty("--wt-x", `${x}px`);
-      root.style.setProperty("--wt-y", `${y}px`);
-      if (options.world === "life") {
-        // The photo's color, taken a little toward graphite so it reads rich, not loud.
-        const c = mix(options.color || DEFAULT_LIFE_COLOR, "#17181a", 0.3);
-        root.style.setProperty("--wt-color", c);
-        root.style.setProperty("--wt-light", mix(c, "#ffffff", 0.16));
-        root.style.setProperty("--wt-deep", mix(c, "#000000", 0.22));
-        root.style.setProperty("--wt-tint", mix(c, "#ffffff", 0.3));
-        root.style.setProperty("--wt-tint-deep", mix(c, "#ffffff", 0.12));
-      }
+      const color = worldColor(options.world, options.color);
+      root.style.setProperty("--wt-color", color);
 
       if (reduce) {
         root.dataset.reduce = "";
@@ -248,51 +282,26 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
       root.removeAttribute("data-reduce");
       setPhase("cover");
 
-      const R = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + RIM_PX + 2;
-      const timing: KeyframeAnimationOptions = { duration: COVER_MS, easing: COVER_EASE, fill: "forwards" };
-      const circle = (rad: number, at: string) => {
-        const v = `circle(${rad.toFixed(1)}px at ${at})`;
-        return { clipPath: v, webkitClipPath: v };
+      const draw = flood(canvas, x, y, color);
+      let done = false;
+      const land = () => {
+        if (done || run.current !== r) return;
+        done = true;
+        window.clearTimeout(r.timer);
+        covered(href);
       };
-      const at = `${x}px ${y}px`;
-      const cover = field.animate([circle(START_PX, at), circle(R, at)], timing);
-      r.anims.push(cover);
-
-      if (options.world !== "life") {
-        // The rim is a square centered on the click, so it can turn in place
-        // and its glints travel around the edge as it grows.
-        const S = Math.ceil(R + RIM_PX + 4);
-        rim.style.left = `${x - S}px`;
-        rim.style.top = `${y - S}px`;
-        rim.style.width = rim.style.height = `${S * 2}px`;
-        r.anims.push(
-          rim.animate(
-            [
-              { ...circle(START_PX + RIM_PX, "50% 50%"), transform: "rotate(0deg)" },
-              { ...circle(R + RIM_PX, "50% 50%"), transform: "rotate(150deg)" },
-            ],
-            timing,
-          ),
-        );
-      }
-      if (options.world === "work") {
-        r.anims.push(
-          sheen.animate(
-            [
-              { transform: "translate3d(-110%, 0, 0) skewX(-16deg)" },
-              { transform: `translate3d(${Math.round(w * 1.15)}px, 0, 0) skewX(-16deg)` },
-            ],
-            { duration: SHEEN_MS, easing: "cubic-bezier(0.3, 0.1, 0.25, 1)", fill: "forwards" },
-          ),
-        );
-      }
-
-      cover.finished
-        .then(() => {
-          if (run.current !== r) return;
-          covered(href);
-        })
-        .catch(() => undefined);
+      if (!draw) return land();
+      const t0 = performance.now();
+      const tick = (now: number) => {
+        const k = clamp((now - t0) / COVER_MS);
+        draw(k);
+        if (k >= 1) land();
+        else r.raf = requestAnimationFrame(tick);
+      };
+      draw(0);
+      r.raf = requestAnimationFrame(tick);
+      // Frames stop in a hidden tab; the page still has to change.
+      r.timer = window.setTimeout(land, COVER_MS + 600);
     },
     [covered, router, setPhase],
   );
@@ -326,18 +335,12 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
         revealing: false,
         timer: 0,
         anims: [],
+        raf: 0,
         detail: { world, color: world === "life" ? DEFAULT_LIFE_COLOR : undefined },
       };
       run.current = r;
       root.dataset.world = world;
-      if (world === "life") {
-        const c = mix(DEFAULT_LIFE_COLOR, "#17181a", 0.3);
-        root.style.setProperty("--wt-color", c);
-        root.style.setProperty("--wt-light", mix(c, "#ffffff", 0.16));
-        root.style.setProperty("--wt-deep", mix(c, "#000000", 0.22));
-        root.style.setProperty("--wt-tint", mix(c, "#ffffff", 0.3));
-        root.style.setProperty("--wt-tint-deep", mix(c, "#ffffff", 0.12));
-      }
+      root.style.setProperty("--wt-color", worldColor(world));
       setPhase("hold");
       r.timer = window.setTimeout(() => void reveal(), SAFETY_MS);
     };
@@ -353,13 +356,9 @@ export function WorldTransitionProvider({ children }: { children: ReactNode }) {
     <WorldTransitionContext.Provider value={value}>
       {children}
       <div ref={rootRef} className={styles.root} aria-hidden="true">
-        <div ref={backRef} className={styles.back} />
+        <canvas ref={floodRef} className={styles.flood} />
         <div ref={frontRef} className={styles.front}>
-          <div ref={rimRef} className={styles.rim} />
-          <div ref={fieldRef} className={styles.field}>
-            <div ref={sheenRef} className={styles.sheen} />
-          </div>
-          <div className={styles.edge} />
+          <div className={styles.field} />
         </div>
       </div>
     </WorldTransitionContext.Provider>

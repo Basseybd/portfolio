@@ -26,6 +26,9 @@
   padding: 0 6px;
 }
 .name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
   font-family: "Shippori Mincho", "Hiragino Mincho ProN", Georgia, serif;
   font-weight: 500;
@@ -150,7 +153,7 @@
 /* The visible door is a window: the plate (overflow hidden) slides over the
    door by the clipped amount while the face and content inside slide back
    the same amount, so they hold still and the plate's edge sweeps across
-   them. Only transforms animate. The face is the thin chrome bezel; the
+   them. Only transforms animate. The face is a thin ink edge; the
    content sits 1.5px inside it, in a second window that rides with the
    plate. */
 .plate {
@@ -165,17 +168,9 @@
   inset: 0;
   /* The door's hit area: clipped by the plate, so exactly what shows. */
   pointer-events: auto;
-  background: linear-gradient(135deg, #f6f7f8 0%, #8d9398 14%, #eef0f2 28%, #6e7378 44%, #dfe3e6 58%, #7a8085 74%, #f4f6f7 88%, #8d9398 100%);
-  background-size: 220% 220%;
-  background-position: 0% 0%;
+  background: #141516;
   transform: translate3d(calc((var(--kr) - var(--kl)) * 100%), calc((var(--kb) - var(--kt)) * 100%), 0);
-  transition:
-    transform var(--move),
-    background-position 1.4s var(--ease-out);
-}
-.doors[data-active="work"] .work .face,
-.doors[data-active="life"] .life .face {
-  background-position: 100% 100%;
+  transition: transform var(--move);
 }
 .inner {
   position: absolute;

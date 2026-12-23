@@ -105,13 +105,46 @@ test("/life opens the first photo out of the camera, then clears the portrait", 
   await expect(cards.nth(1)).toBeVisible();
 });
 
-test("pages and sections part without chrome lines", async ({ page }) => {
+test("pages fit the screen sideways", async ({ page }) => {
   for (const path of ["/work", "/life", "/photos"]) {
     await page.goto(path, { waitUntil: "networkidle" });
-    // The scroll progress on Experience and the header's edge stay.
-    expect(await page.locator("main .chrome:not(#experience .chrome), footer .chrome").count()).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   }
+});
+
+test("the intro builds the B once per session, and a key skips it", async ({ page }) => {
+  await page.goto("/");
+  const skip = page.getByRole("button", { name: "Skip intro" });
+  await expect(skip).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-preloader]")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Bassey Duke" })).toBeVisible();
+  await expect(skip).toBeHidden();
+});
+
+test("a door floods the screen and opens the page", async ({ page }) => {
+  await page.goto("/work", { waitUntil: "networkidle" });
+  await page.locator("footer").getByRole("link", { name: "Life", exact: true }).click();
+  await expect(page).toHaveURL(/\/life$/);
+  await expect(page.locator("html")).not.toHaveAttribute("data-world-transition");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("the hand by the contact form follows the form", async ({ page }) => {
+  await page.route("**/formspree.io/**", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"ok":true,"next":"/"}' }),
+  );
+  await page.goto("/work", { waitUntil: "networkidle" });
+  const form = page.locator("#contact form");
+  const hand = page.locator("[data-hand]");
+  await expect(hand).toHaveAttribute("data-hand", "idle");
+  await form.getByLabel("Name").fill("Test");
+  await expect(hand).toHaveAttribute("data-hand", "typing");
+  await form.getByLabel("Email").fill("test@example.com");
+  await form.getByLabel("Message").fill("Hello");
+  await form.getByRole("button", { name: "Send message" }).click();
+  await expect(hand).toHaveAttribute("data-hand", "done");
 });
 
 for (const route of ["/work", "/life", "/photos"]) {

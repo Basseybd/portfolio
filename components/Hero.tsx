@@ -31,7 +31,7 @@ export default function Hero() {
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3 md:mt-9">
-          <a href="#contact" className="btn-chrome px-6 py-3.5 md:max-lg:px-4 text-[1rem] font-medium">
+          <a href="#contact" className="btn px-6 py-3.5 md:max-lg:px-4 text-[1rem] font-medium">
             Get in touch
           </a>
           <a

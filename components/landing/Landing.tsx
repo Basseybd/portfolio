@@ -1,13 +1,13 @@
 "use client";
 
-// The home page: the chroma preloader on the first visit of a session, then
+// The home page: the B coming together on the first visit of a session, then
 // the two doors. The inline script in the root layout marks a session's first
 // page load with html[data-intro] before anything paints, so returning
-// visitors never see a flash of the preloader.
+// visitors never see a flash of the intro.
 
 import { useCallback, useEffect, useState } from "react";
-import ChromaGlitchPreloader from "@/components/ui/chroma-glitch-preloader";
 import Doors from "@/components/landing/Doors";
+import PixelIntro from "@/components/landing/PixelIntro";
 
 // Once per page load. Client navigations back to "/" skip straight to the doors.
 let introDone = false;
@@ -37,7 +37,7 @@ export default function Landing() {
       <Doors ready={ready} />
       {intro && (
         <div data-preloader="">
-          <ChromaGlitchPreloader word="BASSEY" speed={2.8} onExit={onExit} onComplete={onComplete} />
+          <PixelIntro onExit={onExit} onComplete={onComplete} />
         </div>
       )}
     </>

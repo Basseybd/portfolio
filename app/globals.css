@@ -356,59 +356,64 @@ footer.dissolve::after { content: none; }
 }
 :root { --dissolve: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 12' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h36v1h-36zM37 0h15v1h-15zM53 0h3v1h-3zM57 0h17v1h-17zM75 0h15v1h-15zM91 0h11v1h-11zM103 0h1v1h-1zM105 0h23v1h-23zM0 1h5v1h-5zM6 1h1v1h-1zM9 1h11v1h-11zM21 1h3v1h-3zM25 1h3v1h-3zM29 1h3v1h-3zM33 1h13v1h-13zM47 1h5v1h-5zM53 1h2v1h-2zM56 1h1v1h-1zM58 1h8v1h-8zM67 1h11v1h-11zM79 1h1v1h-1zM82 1h11v1h-11zM94 1h7v1h-7zM102 1h8v1h-8zM111 1h3v1h-3zM115 1h6v1h-6zM122 1h6v1h-6zM1 2h6v1h-6zM10 2h8v1h-8zM19 2h3v1h-3zM23 2h2v1h-2zM26 2h4v1h-4zM31 2h3v1h-3zM35 2h3v1h-3zM39 2h3v1h-3zM44 2h4v1h-4zM49 2h4v1h-4zM55 2h2v1h-2zM58 2h3v1h-3zM62 2h6v1h-6zM69 2h2v1h-2zM72 2h4v1h-4zM78 2h3v1h-3zM82 2h5v1h-5zM88 2h4v1h-4zM94 2h3v1h-3zM98 2h2v1h-2zM101 2h4v1h-4zM106 2h3v1h-3zM110 2h2v1h-2zM113 2h1v1h-1zM115 2h2v1h-2zM118 2h5v1h-5zM125 2h3v1h-3zM0 3h4v1h-4zM7 3h3v1h-3zM13 3h3v1h-3zM17 3h1v1h-1zM19 3h2v1h-2zM22 3h2v1h-2zM26 3h1v1h-1zM28 3h4v1h-4zM33 3h2v1h-2zM36 3h2v1h-2zM39 3h3v1h-3zM43 3h2v1h-2zM46 3h1v1h-1zM48 3h2v1h-2zM52 3h1v1h-1zM54 3h7v1h-7zM64 3h1v1h-1zM67 3h4v1h-4zM73 3h4v1h-4zM78 3h1v1h-1zM80 3h1v1h-1zM82 3h2v1h-2zM85 3h1v1h-1zM87 3h2v1h-2zM90 3h2v1h-2zM93 3h2v1h-2zM97 3h1v1h-1zM99 3h1v1h-1zM101 3h6v1h-6zM109 3h2v1h-2zM114 3h2v1h-2zM117 3h5v1h-5zM123 3h1v1h-1zM125 3h1v1h-1zM127 3h1v1h-1zM0 4h2v1h-2zM3 4h2v1h-2zM7 4h1v1h-1zM9 4h2v1h-2zM12 4h3v1h-3zM17 4h1v1h-1zM20 4h2v1h-2zM23 4h1v1h-1zM25 4h1v1h-1zM27 4h2v1h-2zM30 4h3v1h-3zM34 4h1v1h-1zM37 4h2v1h-2zM40 4h2v1h-2zM43 4h2v1h-2zM47 4h1v1h-1zM50 4h1v1h-1zM52 4h4v1h-4zM59 4h3v1h-3zM63 4h1v1h-1zM65 4h1v1h-1zM68 4h1v1h-1zM70 4h2v1h-2zM74 4h5v1h-5zM82 4h1v1h-1zM84 4h2v1h-2zM87 4h3v1h-3zM94 4h3v1h-3zM101 4h4v1h-4zM109 4h5v1h-5zM115 4h1v1h-1zM119 4h1v1h-1zM121 4h1v1h-1zM123 4h2v1h-2zM126 4h2v1h-2zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM17 5h3v1h-3zM23 5h1v1h-1zM25 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM33 5h3v1h-3zM38 5h1v1h-1zM41 5h2v1h-2zM46 5h1v1h-1zM48 5h1v1h-1zM51 5h1v1h-1zM53 5h2v1h-2zM57 5h3v1h-3zM61 5h1v1h-1zM64 5h1v1h-1zM69 5h3v1h-3zM75 5h1v1h-1zM78 5h2v1h-2zM81 5h1v1h-1zM83 5h2v1h-2zM86 5h1v1h-1zM88 5h2v1h-2zM93 5h1v1h-1zM95 5h2v1h-2zM99 5h1v1h-1zM101 5h1v1h-1zM104 5h1v1h-1zM106 5h1v1h-1zM108 5h1v1h-1zM114 5h2v1h-2zM117 5h1v1h-1zM120 5h2v1h-2zM126 5h2v1h-2zM0 6h1v1h-1zM4 6h1v1h-1zM7 6h1v1h-1zM9 6h2v1h-2zM15 6h1v1h-1zM21 6h1v1h-1zM23 6h1v1h-1zM26 6h2v1h-2zM31 6h1v1h-1zM36 6h3v1h-3zM40 6h3v1h-3zM50 6h1v1h-1zM53 6h1v1h-1zM55 6h2v1h-2zM63 6h2v1h-2zM69 6h1v1h-1zM72 6h2v1h-2zM77 6h1v1h-1zM80 6h1v1h-1zM82 6h1v1h-1zM85 6h1v1h-1zM88 6h1v1h-1zM90 6h1v1h-1zM95 6h1v1h-1zM98 6h1v1h-1zM101 6h1v1h-1zM103 6h1v1h-1zM107 6h1v1h-1zM109 6h1v1h-1zM112 6h1v1h-1zM118 6h2v1h-2zM122 6h1v1h-1zM124 6h1v1h-1zM127 6h1v1h-1zM0 7h1v1h-1zM3 7h1v1h-1zM10 7h1v1h-1zM15 7h2v1h-2zM23 7h1v1h-1zM25 7h1v1h-1zM29 7h1v1h-1zM32 7h1v1h-1zM39 7h1v1h-1zM45 7h1v1h-1zM47 7h1v1h-1zM49 7h1v1h-1zM55 7h1v1h-1zM58 7h1v1h-1zM60 7h2v1h-2zM66 7h1v1h-1zM71 7h1v1h-1zM73 7h1v1h-1zM79 7h1v1h-1zM83 7h1v1h-1zM87 7h1v1h-1zM94 7h3v1h-3zM102 7h1v1h-1zM107 7h1v1h-1zM109 7h1v1h-1zM116 7h1v1h-1zM119 7h2v1h-2zM124 7h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM11 8h1v1h-1zM17 8h1v1h-1zM24 8h1v1h-1zM30 8h1v1h-1zM39 8h1v1h-1zM45 8h1v1h-1zM49 8h1v1h-1zM58 8h1v1h-1zM68 8h1v1h-1zM71 8h1v1h-1zM74 8h1v1h-1zM87 8h1v1h-1zM91 8h1v1h-1zM94 8h1v1h-1zM102 8h2v1h-2zM106 8h1v1h-1zM108 8h1v1h-1zM114 8h1v1h-1zM117 8h1v1h-1zM124 8h2v1h-2zM1 9h1v1h-1zM9 9h1v1h-1zM22 9h1v1h-1zM28 9h1v1h-1zM36 9h1v1h-1zM44 9h1v1h-1zM55 9h1v1h-1zM60 9h1v1h-1zM65 9h1v1h-1zM73 9h1v1h-1zM81 9h1v1h-1zM88 9h1v1h-1zM100 9h1v1h-1zM106 9h1v1h-1zM112 9h1v1h-1zM124 9h1v1h-1zM7 10h1v1h-1zM11 10h1v1h-1zM34 10h1v1h-1zM52 10h1v1h-1zM63 10h1v1h-1zM71 10h1v1h-1zM80 10h1v1h-1zM22 11h1v1h-1zM52 11h1v1h-1zM77 11h1v1h-1zM102 11h1v1h-1zM122 11h1v1h-1z'/%3E%3C/svg%3E"); }
 
-/* Polished chrome, like an Arco lamp base or a Cesca chair frame. */
-.chrome {
-  background: linear-gradient(
-    90deg,
-    #6e7378 0%,
-    #f4f6f7 16%,
-    #9da3a8 32%,
-    #e9ecee 50%,
-    #7a8085 68%,
-    #f8f9fa 84%,
-    #8d9398 100%
-  );
-}
-.chrome-v {
-  background: linear-gradient(180deg, #f8f9fa 0%, #9da3a8 35%, #e9ecee 60%, #6e7378 100%);
-}
-.chrome-bezel {
-  background: linear-gradient(135deg, #f6f7f8 0%, #8d9398 22%, #eef0f2 45%, #6e7378 70%, #dfe3e6 100%);
-}
-
-/* Chrome button: a polished silver pill with a crisp edge. */
-.btn-chrome {
-  color: #141516;
-  border: 1px solid #9a9fa4;
-  background: linear-gradient(180deg, #f8f9f9 0%, #e1e3e5 46%, #cbcfd2 54%, #eceef0 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 10px -8px rgba(20, 21, 22, 0.4);
-  transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
-}
-.btn-chrome:hover {
+/* The button: flat ink, or flat rice on graphite. On hover two squares come loose
+   from its corner, like the ones on the B; the last is in a photo's color. */
+.btn {
+  position: relative;
   color: #eff0ee;
   background: #141516;
-  border-color: #141516;
+  transition: background-color 0.2s ease;
 }
-/* On graphite the crisp top edge and the band through the middle read as stray
-   white lines, so the dark pages get one soft silver sweep instead. */
-.on-dark .btn-chrome {
-  border-color: #c9cdd1;
-  background: linear-gradient(180deg, #eef0f1 0%, #c9cdd1 100%);
-  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.6);
+.btn:hover {
+  background: #2c2e31;
 }
-.on-dark .btn-chrome:hover {
+.on-dark .btn {
   color: #17181a;
-  background: #eceeeb;
-  border-color: #eceeeb;
+  background: #ecedeb;
 }
-
-/* Brushed aluminum panel. */
-.brushed {
-  background-color: #d4d7da;
-  background-image:
-    radial-gradient(120% 70% at 18% 0%, rgba(255, 255, 255, 0.65), transparent 60%),
-    linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.35) 48%, rgba(255, 255, 255, 0) 66%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 1px, rgba(0, 0, 0, 0.035) 1px 2px, rgba(255, 255, 255, 0) 2px 3px);
+.on-dark .btn:hover {
+  background: #fff;
+}
+.btn::before,
+.btn::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 7px;
+  height: 7px;
+  background: inherit;
+  transform: translate(-7px, 7px);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: -1;
+}
+.btn {
+  isolation: isolate;
+}
+.btn::after {
+  top: -14px;
+  right: -14px;
+  background: #d3262f;
+  opacity: 0;
+  transform: translate(-14px, 14px);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.1s linear;
+}
+.btn:hover::before,
+.btn:hover::after,
+.btn:focus-visible::before,
+.btn:focus-visible::after {
+  transform: none;
+  opacity: 1;
+}
+.btn.rounded-full::before,
+.btn.rounded-full::after {
+  content: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn::before,
+  .btn::after {
+    transition: none;
+  }
 }
 
 /* The prints fly in from past the frame; its edges fade so none is cut off square. */

@@ -24,7 +24,7 @@ export default function OffTheClock() {
             href="/life"
             world="life"
             color={lead?.accent}
-            className="btn-chrome mt-8 inline-block px-6 py-3.5 text-[1rem] font-medium"
+            className="btn mt-8 inline-block px-6 py-3.5 text-[1rem] font-medium"
           >
             {offTheClock.cta}
           </WorldLink>
