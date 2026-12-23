@@ -239,7 +239,7 @@ export type App = {
   body: string;
   /** What the real screen in public/apps shows. */
   alt: string;
-  /** A short silent demo that loops in the phone frame. The screen above is its first or last frame. */
+  /** A short silent demo that loops in the phone frame. The screen above is one of its frames. */
   demo?: string;
   /** A copy of the demo in public/apps, for when the app's own site doesn't answer. */
   demoCopy?: string;
@@ -286,10 +286,11 @@ export const apps: App[] = [
     name: "Santal",
     line: "Rank your perfumes and see your taste.",
     body: "Same idea for fragrance, and your list turns into a cloud of the notes you like.",
-    alt: "Santal asking for three perfumes you love, with bottles to pick from",
+    alt: "Your spray in Santal: a cloud of colored dust made from three ranked perfumes, with the list under it",
     demo: "https://santal-app.vercel.app/demo/santal.mp4",
     demoCopy: "/apps/santal-demo.mp4",
     icon: "https://santal-app.vercel.app/apple-touch-icon.png",
+    privacy: "/santal/privacy",
   },
 ];
 
