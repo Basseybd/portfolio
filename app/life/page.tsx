@@ -124,7 +124,7 @@ export default function LifePage() {
             <style>{`@media (min-width:1024px){.life-stack{display:none}.life-deck-alt{display:block}}`}</style>
           </noscript>
           <div className="life-feed">
-            <LifeFeed photos={featured} seeAll={seeAll} />
+            <LifeFeed photos={featured} seeAll={seeAll} lens={life.lens} />
           </div>
           <div className="life-stack">
             <PhotoStack photos={featured} seeAll={seeAll} lens={life.lens} />

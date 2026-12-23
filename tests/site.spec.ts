@@ -84,7 +84,7 @@ test("/life stack never rests halfway between two photos", async ({ page }, info
   // Stop the scroll halfway between the first and second photo.
   await page.evaluate(() => {
     const s = document.querySelector(".life-stack > div") as HTMLElement;
-    window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY - 64 + window.innerHeight * 0.3 * 0.5);
+    window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY - 64 + window.innerHeight * 0.4 * 0.5);
   });
   await page.waitForTimeout(1600);
   const shown = await page.locator(".life-stack button[aria-label^='View larger']").evaluateAll(
@@ -93,16 +93,34 @@ test("/life stack never rests halfway between two photos", async ({ page }, info
   expect(shown).toBe(1);
 });
 
-test("/life opens the first photo out of the camera, then clears the portrait", async ({ page }, info) => {
+test("/life dissolves the portrait into the first photo, then rests on it", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "phones get the feed");
   await page.goto("/life", { waitUntil: "networkidle" });
   const cards = page.locator(".life-stack button[aria-label^='View larger']");
   await page.mouse.move(1000, 450);
-  await page.mouse.wheel(0, Math.round((page.viewportSize()?.height ?? 800) * 0.3));
-  await expect.poll(() => cards.nth(1).evaluate((c) => getComputedStyle(c).clipPath)).toContain("circle");
-  await expect.poll(() => cards.nth(1).evaluate((c) => getComputedStyle(c).clipPath), { timeout: 5000 }).toBe("none");
+  await page.mouse.wheel(0, Math.round((page.viewportSize()?.height ?? 800) * 0.4));
+  const canvas = page.locator(".life-stack canvas");
+  await expect(canvas).toBeVisible();
+  await expect(cards.nth(1)).toBeVisible({ timeout: 5000 });
   await expect(cards.nth(0)).toBeHidden();
-  await expect(cards.nth(1)).toBeVisible();
+  await expect(canvas).toBeHidden();
+});
+
+test("/life feed: the portrait comes apart as it leaves, and every photo ends up whole", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "wide screens get the stack");
+  await page.goto("/life", { waitUntil: "networkidle" });
+  const frames = page.locator(".life-feed [data-frame]");
+  const top = await frames.first().evaluate((f) => f.getBoundingClientRect().top + window.scrollY);
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top + 120);
+  await expect(frames.first().locator("canvas")).toHaveCount(1);
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top - 200);
+  await expect(frames.first().locator("canvas")).toHaveCount(0);
+  await expect(frames.first().locator("img")).toHaveCSS("opacity", "1");
+  for (let i = 1; i < (await frames.count()); i++) {
+    await frames.nth(i).scrollIntoViewIfNeeded();
+    await expect(frames.nth(i).locator("img")).toHaveCSS("opacity", "1");
+    await expect(frames.nth(i).locator("canvas")).toHaveCount(0);
+  }
 });
 
 test("pages and sections part without chrome lines", async ({ page }) => {
