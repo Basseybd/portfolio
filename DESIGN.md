@@ -63,6 +63,15 @@ Never green UI. Never the old cream, terracotta, or burnt orange.
 - Preloader letters only: Saira Extra Condensed 800.
 - All fonts are self-hosted through Fontsource. Never load Google Fonts at runtime.
 
+## The mark
+
+A flat serif B made only of equal squares (`lib/mark.ts`), with two loose off
+the top corner. The last one takes a photo's color. One drawing at every size:
+always on whole pixels, never chrome, never a gradient. `SiteName` sets it
+beside his name in the header, where hovering bursts it and it springs back. It
+bursts once per page load too. The favicon, home screen and Android icons in
+`public/` are the same grid on graphite.
+
 ## Rules
 
 - No em dashes anywhere, in copy or comments. Use periods or commas.

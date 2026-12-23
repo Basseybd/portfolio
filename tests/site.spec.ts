@@ -113,3 +113,20 @@ test("pages and sections part without chrome lines", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   }
 });
+
+for (const route of ["/work", "/life", "/photos"]) {
+  test(`${route} has the B beside his name, and it settles after a hover`, async ({ page, isMobile }) => {
+    await page.goto(route, { waitUntil: "networkidle" });
+    const home = page.locator("header").getByRole("link", { name: "Bassey Duke", exact: true });
+    const mark = home.locator("svg[data-mark]");
+    await expect(home).toHaveAttribute("href", "/");
+    if (!isMobile) {
+      await home.hover({ position: { x: 90, y: 20 } });
+      await expect.poll(() => mark.evaluate((el) => getComputedStyle(el).visibility)).toBe("hidden");
+      await page.mouse.move(700, 500);
+    }
+    await page.waitForTimeout(1200);
+    await expect(mark).toBeVisible();
+    expect(await noOverflow(page)).toBe(true);
+  });
+}
