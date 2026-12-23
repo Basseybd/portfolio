@@ -308,6 +308,9 @@ body:has(.life-page) {
   opacity: 1;
   transition: opacity 0.16s linear;
 }
+.app-window[data-loading="true"] .app-cover {
+  opacity: 1;
+}
 /* The drawing goes before its color does, so it never hangs over the app like a ghost. */
 .app-cover img {
   width: 100%;
