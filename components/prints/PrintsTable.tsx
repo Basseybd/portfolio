@@ -124,7 +124,6 @@ export default function PrintsTable({
             <Boundary onFail={onFail}>
               <PrintsScene
                 prints={prints}
-                running={active}
                 stepping={started && active}
                 fine={fine}
                 onReady={onReady}

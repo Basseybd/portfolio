@@ -5,7 +5,7 @@ import { Boundary, PrintsScene } from "./PrintsTable";
 import type { ScenePrint } from "./PrintsScene";
 import { photoTable } from "@/lib/content";
 
-// /photos, table view: every photo in the current filter rains down onto a
+// /photos, table view: every photo in the current filter is tossed onto a
 // wide table. Mounted only after the visitor asks for it (PhotoArchive checks
 // that the browser can run it). Draws only while on screen and the tab is
 // shown. Any failure hands back to the grid through onFail.
@@ -51,7 +51,6 @@ export default function PhotoTable({
           <PrintsScene
             prints={prints}
             spread
-            running={active}
             stepping={ready && active}
             fine={fine}
             onOpen={onOpen}
