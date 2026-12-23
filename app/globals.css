@@ -209,68 +209,87 @@ body:has(.life-page) {
   }
 }
 
-/* The apps on /work: a sideways swipe on phones, a stepped row on wide screens. */
-.apps-row {
-  display: flex;
-  gap: 1.5rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  margin-inline: -1.25rem;
-  padding-inline: 1.25rem;
-  scroll-padding-inline: 1.25rem;
-  scrollbar-width: none;
+/* The apps on /work (AppPhone): one phone whose home screen holds every app, and a list
+   beside it. Sizes inside the screen are in cqw, so the phone scales as one piece. */
+.app-phone {
+  width: min(72vw, 18.5rem, calc((100svh - 9rem) * 0.468));
+  margin-inline: auto;
+  padding: 5px;
+  border-radius: 2.6rem;
+  background: #141516;
+  scroll-margin-top: 5.5rem;
 }
-.apps-row::-webkit-scrollbar {
-  display: none;
-}
-.apps-row > li {
-  flex: 0 0 min(68vw, 17.5rem);
-  scroll-snap-align: start;
+.app-screen {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 780 / 1688;
+  border-radius: 2.3rem;
+  background: #17181a;
 }
 @media (min-width: 768px) {
-  .apps-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: clamp(2.5rem, 5vw, 4.5rem);
-    overflow: visible;
-    margin-inline: 0;
-    padding-inline: 0;
-  }
-  .apps-row > li:nth-child(3n + 2) {
-    margin-top: 6rem;
-  }
-  .apps-row > li:nth-child(3n) {
-    margin-top: 2.5rem;
+  .app-phone {
+    width: min(21rem, calc((100svh - 10rem) * 0.468));
+    min-width: 16rem;
   }
 }
-
-/* An app opening from its icon (AppScreen). Closed, the window is scaled down and cut
-   to a square, with the icon covering it; open, it's the whole screen. */
-.app-home {
+.app-home,
+.app-home > img {
   position: absolute;
   inset: 0;
-  /* The same resting dots as the Selected work panel. */
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath fill='%2334363A' d='M5 5h2v2H5z'/%3E%3C/svg%3E") center / 12px;
+  width: 100%;
+  height: 100%;
+}
+/* The wallpaper eases back while an app is open, and comes forward again after. */
+.app-home > img {
+  object-fit: cover;
+  transform: scale(1.02);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.3, 1);
+}
+.app-phone:not([data-open=""]) .app-home > img {
+  transform: scale(1.12);
 }
 .app-name {
   position: absolute;
-  top: calc(50% + 19cqw);
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 1rem;
+  top: calc(80% + 13.5cqw);
+  transform: translateX(-50%);
+  font-size: max(0.75rem, 4cqw);
   font-weight: 500;
   color: #ecedeb;
-  transition: opacity 0.2s ease;
 }
-.app-phone > div {
-  container-type: inline-size;
+.app-tap {
+  position: absolute;
+  z-index: 4;
+  top: calc(80% - 14cqw);
+  width: 28cqw;
+  height: 36cqw;
+  transform: translateX(-50%);
+  cursor: pointer;
 }
+/* Closed, the window is scaled down onto its icon's place and cut to a square, with the
+   icon covering it. Open, it's the whole screen. */
 .app-window {
-  --open: cubic-bezier(0.22, 1, 0.3, 1);
-  position: relative;
-  clip-path: inset(0 0 0 0 round 2rem);
-  transition: transform 0.62s var(--open), clip-path 0.62s var(--open);
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 0 round 0px);
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.3, 1), clip-path 0.56s cubic-bezier(0.22, 1, 0.3, 1);
+}
+.app-window[data-open="false"] {
+  transform: translate(var(--x), 30%) scale(0.22);
+  /* The screen is 780 by 1688, so a centered square leaves 26.9% above and below. */
+  clip-path: inset(26.9% 0 26.9% 0 round 22cqw);
+  transition-duration: 0.46s;
+}
+.app-live {
+  position: absolute;
+  inset: 0;
+}
+/* Under the icon the app itself is gone, not just covered. Otherwise its white screen
+   shows as a hairline round the icon, and bits of the video can stay behind. */
+.app-window[data-open="false"] .app-live {
+  visibility: hidden;
+  transition: visibility 0s 0.18s;
 }
 .app-cover {
   position: absolute;
@@ -280,84 +299,60 @@ body:has(.life-page) {
   opacity: 0;
   transition: opacity 0.22s linear 0.05s;
 }
-/* Under the icon the app itself is gone, not just covered. Otherwise its white screen
-   shows as a hairline round the icon, and bits of the video can stay behind. */
-.app-phone[data-open="false"] .app-live {
-  visibility: hidden;
-  transition: visibility 0s 0.18s;
-}
-.app-cover img {
-  width: 100%;
-  height: auto;
-  transition: opacity 0.16s linear;
-}
-/* The drawing goes before its color does, so it never hangs over the app like a ghost. */
-.app-phone[data-open="true"] .app-cover img {
-  opacity: 0;
-  transition-duration: 0.12s;
-}
-.app-phone[data-open="false"] .app-window {
-  transform: scale(0.32);
-  /* The screen is 780 by 1688, so a centered square leaves 26.9% above and below. */
-  clip-path: inset(26.9% 0 26.9% 0 round 22cqw);
-  transition-duration: 0.46s;
-}
-.app-phone[data-open="false"] .app-cover {
+.app-window[data-open="false"] .app-cover {
   opacity: 1;
   transition: opacity 0.16s linear;
 }
-.app-phone[data-open="true"] .app-name {
+/* The drawing goes before its color does, so it never hangs over the app like a ghost. */
+.app-cover img {
+  width: 100%;
+  height: auto;
   opacity: 0;
+  transition: opacity 0.12s linear;
 }
-@media (prefers-reduced-motion: reduce) {
-  .app-window,
-  .app-live,
-  .app-cover,
-  .app-cover img,
-  .app-name {
-    transition: none;
-  }
+.app-window[data-open="false"] .app-cover img {
+  opacity: 1;
+  transition-duration: 0.16s;
+}
+/* With an app open, a click anywhere on the screen goes back to the home screen. */
+.app-tap-close {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  cursor: pointer;
 }
 
-/* The hand pointing at the app phones (AppPointer). Above the row on a phone; on wide
-   screens in the gap over the middle one, which sits lowest. */
-.app-pointer {
+/* The hand over the first icon. It taps twice, rests, and goes again. */
+.app-hand {
+  position: absolute;
+  left: 15.5cqw;
+  bottom: calc(20% + 14cqw);
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  gap: 3cqw;
+  font-size: max(0.875rem, 5cqw);
+  font-weight: 500;
+  color: #ecedeb;
 }
-.app-pointer p {
-  max-width: 11rem;
+.app-hand svg {
+  width: 16cqw;
+  height: 20cqw;
 }
-.app-pointer[data-on] svg {
-  animation: app-point 2.8s steps(1) infinite;
+.app-phone[data-near="true"][data-open=""] .app-hand svg {
+  animation: app-point 2.6s steps(1) infinite;
 }
-div:has(> .apps-row .app-phone:hover) > .app-pointer svg {
-  animation: none;
-}
-.app-pointer-touch {
+.app-hint-touch {
   display: none;
 }
 @media (hover: none) {
-  .app-pointer-mouse {
+  .app-hint-mouse {
     display: none;
   }
-  .app-pointer-touch {
+  .app-hint-touch {
     display: inline;
   }
 }
-@media (min-width: 768px) {
-  .app-pointer {
-    position: absolute;
-    top: 0;
-    left: calc((100% + clamp(2.5rem, 5vw, 4.5rem)) / 3);
-    width: calc((100% - 2 * clamp(2.5rem, 5vw, 4.5rem)) / 3);
-    margin: 0;
-    padding-left: 0.75rem;
-  }
-}
-/* Whole pixels of the drawing (4px each), so it stays on its grid. */
+/* Whole pixels of the drawing (1cqw each), so it stays on its grid. */
 @keyframes app-point {
   0%,
   12%,
@@ -367,17 +362,77 @@ div:has(> .apps-row .app-phone:hover) > .app-pointer svg {
   }
   6%,
   18% {
-    transform: translateY(8px);
+    transform: translateY(2cqw);
   }
   3%,
   9%,
   15%,
   21% {
-    transform: translateY(4px);
+    transform: translateY(1cqw);
   }
 }
+
+/* One app in the list. The whole row is the button. */
+.app-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  gap: 1.25rem;
+}
+.app-item-icon {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 0.95rem;
+}
+.app-item-button {
+  text-align: left;
+}
+.app-item-button::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem;
+}
+.app-item-button:focus-visible {
+  outline: none;
+}
+.app-item-button:focus-visible::after {
+  outline: 2px solid #141516;
+  outline-offset: 2px;
+}
+/* Twelve squares that fill in as the recording plays. */
+.app-progress,
+.app-progress > span {
+  display: block;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 10px) left / 240px 5px no-repeat;
+}
+.app-progress {
+  flex: none;
+  width: 120px;
+  color: #c5c7c8;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.app-progress > span {
+  color: #141516;
+  clip-path: inset(0 100% 0 0);
+}
+.app-item[data-open="true"] .app-progress {
+  opacity: 1;
+}
 @media (prefers-reduced-motion: reduce) {
-  .app-pointer[data-on] svg {
+  .app-home > img,
+  .app-window,
+  .app-window[data-open="false"],
+  .app-live,
+  .app-window[data-open="false"] .app-live,
+  .app-cover,
+  .app-window[data-open="false"] .app-cover,
+  .app-cover img,
+  .app-progress {
+    transition: none;
+  }
+  .app-phone[data-near="true"][data-open=""] .app-hand svg {
     animation: none;
   }
 }

@@ -1,0 +1,357 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { App } from "@/lib/content";
+
+// One phone with every app on its home screen, next to a list of the same apps. Hover or
+// tap one, in either place, and its icon opens into the app and plays the recording.
+// Picking another opens it over the first while that one shrinks back into its icon.
+// If nobody touches it, the hand taps the first app by itself, once.
+// With reduced motion nothing opens or plays until it's picked.
+
+/** Where each icon sits on the home screen, as its center in percent of the width. */
+const columns = [21, 50, 79];
+
+export default function AppPhone({ apps }: { apps: App[] }) {
+  const phoneRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [still, setStill] = useState(true);
+  const [near, setNear] = useState(false);
+  const [settled, setSettled] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  // The app that was open before, so it stays above the other icons while it shrinks.
+  const [last, setLast] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
+  // Closing leaves the cursor over an icon. It has to leave the phone before hovering counts again.
+  const justClosed = useRef(false);
+  const hoverTimer = useRef(0);
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setStill(reduce.matches);
+    update();
+    setReady(true);
+    reduce.addEventListener("change", update);
+    return () => {
+      reduce.removeEventListener("change", update);
+      window.clearTimeout(hoverTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const phone = phoneRef.current;
+    if (!phone) return;
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        setNear(entry.isIntersecting);
+        setSettled(entry.intersectionRatio >= 0.7);
+      },
+      { threshold: [0, 0.25, 0.7] },
+    );
+    seen.observe(phone);
+    return () => seen.disconnect();
+  }, []);
+
+  const show = useCallback((slug: string | null) => {
+    window.clearTimeout(hoverTimer.current);
+    setOpen((now) => {
+      if (now !== slug) setLast(now);
+      return slug;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!ready || still || touched || !settled) return;
+    const timer = window.setTimeout(() => {
+      setTouched(true);
+      show(apps[0].slug);
+    }, 2600);
+    return () => window.clearTimeout(timer);
+  }, [ready, still, touched, settled, apps, show]);
+
+  // A short pause, so a cursor passing through on its way somewhere opens nothing.
+  const hover = (slug: string) => ({
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType !== "mouse" || still || justClosed.current) return;
+      window.clearTimeout(hoverTimer.current);
+      hoverTimer.current = window.setTimeout(() => {
+        setTouched(true);
+        show(slug);
+      }, 110);
+    },
+    onPointerLeave: () => window.clearTimeout(hoverTimer.current),
+  });
+
+  const pick = (slug: string) => {
+    setTouched(true);
+    show(slug);
+    // On a small screen the list sits under the phone, so bring the phone back.
+    const box = phoneRef.current?.getBoundingClientRect();
+    if (box && (box.top < 0 || box.bottom > window.innerHeight)) {
+      const tall = box.height > window.innerHeight - 140;
+      phoneRef.current?.scrollIntoView({ block: tall ? "start" : "center", behavior: still ? "instant" : "smooth" });
+    }
+  };
+
+  const close = () => {
+    justClosed.current = true;
+    setTouched(true);
+    show(null);
+  };
+
+  const current = apps.find((a) => a.slug === open);
+
+  return (
+    <div className="mt-10 grid items-center gap-x-12 gap-y-12 md:mt-14 md:grid-cols-12">
+      <div className="md:order-2 md:col-span-6 lg:col-span-5 lg:col-start-8">
+        <div
+          ref={phoneRef}
+          className="app-phone"
+          data-open={open ?? ""}
+          data-near={near}
+          onPointerLeave={() => {
+            justClosed.current = false;
+          }}
+        >
+          <div className="app-screen">
+            <div aria-hidden className="app-home">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/photos/2026-east-river-1200.webp"
+                srcSet="/photos/2026-east-river-1200.webp 800w, /photos/2026-east-river-1620.webp 1080w"
+                sizes="(min-width: 768px) 460px, 390px"
+                width={800}
+                height={1200}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              <Hand />
+              {apps.map((a, i) => (
+                <span key={a.slug} className="app-name" style={{ left: `${columns[i]}%` }}>
+                  {a.name}
+                </span>
+              ))}
+            </div>
+
+            {apps.map((a, i) => (
+              <Window
+                key={a.slug}
+                app={a}
+                x={columns[i] - 50}
+                open={open === a.slug}
+                layer={open === a.slug ? 3 : last === a.slug ? 2 : 1}
+                near={near}
+                still={still}
+                ready={ready}
+              />
+            ))}
+
+            {/* The list has the real buttons. These are the same thing for a mouse or a thumb. */}
+            {ready &&
+              !open &&
+              apps.map((a, i) => (
+                <span
+                  key={a.slug}
+                  aria-hidden
+                  data-icon={a.slug}
+                  className="app-tap"
+                  style={{ left: `${columns[i]}%` }}
+                  onClick={() => pick(a.slug)}
+                  {...hover(a.slug)}
+                />
+              ))}
+            {current && <span aria-hidden className="app-tap-close" onClick={close} />}
+          </div>
+        </div>
+        {/* Its place is kept while the phone is on the home screen, so nothing jumps. */}
+        <div className="mt-2 flex h-11 justify-center">
+          {current && (
+            <button type="button" onClick={close} className="link inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-rule hover:decoration-ink">
+              Close {current.name}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <ul aria-label="iPhone apps" className="grid gap-9 md:order-1 md:col-span-6 md:gap-11">
+        {apps.map((a) => (
+          <li key={a.slug} className="app-item group" data-open={open === a.slug} {...hover(a.slug)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/app-icon/${a.slug}`} width={192} height={192} alt="" loading="lazy" decoding="async" className="app-item-icon" />
+            <div className="min-w-0">
+              <h3 className="font-display text-[1.75rem] font-medium leading-tight">
+                <button
+                  type="button"
+                  aria-pressed={open === a.slug}
+                  aria-label={`Open ${a.name} in the phone`}
+                  onClick={() => pick(a.slug)}
+                  className="app-item-button"
+                >
+                  {a.name}
+                </button>
+              </h3>
+              <p className="mt-1 font-display text-[1.15rem] leading-snug">{a.line}</p>
+              <p className="mt-2 max-w-[30rem] text-[1rem] leading-relaxed text-stone">{a.body}</p>
+              <div className="flex min-h-11 items-center gap-6">
+                {a.privacy && (
+                  <Link
+                    href={a.privacy}
+                    className="link relative z-[1] inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-rule hover:decoration-ink"
+                    aria-label={`${a.name} privacy policy`}
+                  >
+                    Privacy
+                  </Link>
+                )}
+                <span aria-hidden className="app-progress" data-progress={a.slug}>
+                  <span />
+                </span>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type WindowProps = { app: App; x: number; open: boolean; layer: number; near: boolean; still: boolean; ready: boolean };
+
+// One app. Closed, it's cut down to a square and is its own icon on the home screen.
+function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const iconRef = useRef<HTMLImageElement>(null);
+  const [edge, setEdge] = useState<string>();
+  const [showing, setShowing] = useState(false);
+
+  // The color at the icon's corner, so a new icon brings its own.
+  useEffect(() => {
+    const icon = iconRef.current;
+    if (!icon) return;
+    let gone = false;
+    icon
+      .decode()
+      .then(() => {
+        const ctx = document.createElement("canvas").getContext("2d");
+        if (gone || !ctx) return;
+        ctx.drawImage(icon, 0, 0);
+        const [r, g, b] = Array.from(ctx.getImageData(1, 1, 1, 1).data);
+        setEdge(`rgb(${r} ${g} ${b})`);
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, []);
+
+  // A refused play (Low Power Mode on an iPhone) just leaves the still up.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (open && near) video.play().catch(() => undefined);
+    else video.pause();
+  }, [open, near, ready]);
+
+  // Rewound once it's closed, so the next opening starts over without flashing the old frame.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || open) return;
+    const rewind = window.setTimeout(() => {
+      video.currentTime = 0;
+    }, 600);
+    return () => window.clearTimeout(rewind);
+  }, [open]);
+
+  // The row of squares in the list fills in as the recording plays, one square at a time.
+  useEffect(() => {
+    const video = videoRef.current;
+    const bar = document.querySelector<HTMLElement>(`[data-progress="${app.slug}"] > span`);
+    if (!video || !bar || !open || !near) return;
+    let frame = 0;
+    const tick = () => {
+      const done = video.duration ? video.currentTime / video.duration : 0;
+      bar.style.clipPath = `inset(0 ${100 - Math.ceil(done * 12) * (100 / 12)}% 0 0)`;
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [open, near, ready, app.slug]);
+
+  return (
+    <div className="app-window" data-app={app.slug} data-open={open} style={{ zIndex: layer, "--x": `${x}%` } as React.CSSProperties}>
+      <div className="app-live">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/apps/${app.slug}-780.webp`}
+          srcSet={`/apps/${app.slug}-390.webp 390w, /apps/${app.slug}-780.webp 780w`}
+          sizes="(min-width: 768px) 340px, 290px"
+          width={780}
+          height={1688}
+          alt={app.alt}
+          loading="lazy"
+          decoding="async"
+          className="block h-full w-full object-cover"
+        />
+        {ready && app.demo && (
+          <video
+            ref={videoRef}
+            src={app.demo}
+            muted
+            loop
+            playsInline
+            preload="none"
+            aria-hidden
+            tabIndex={-1}
+            onPlaying={() => setShowing(true)}
+            className={`absolute inset-0 h-full w-full object-cover ${showing ? "" : "opacity-0"}`}
+          />
+        )}
+      </div>
+      {/* The icon, with its own edge color filling the rest of the window. */}
+      <span aria-hidden className="app-cover" style={{ backgroundColor: edge }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img ref={iconRef} src={`/app-icon/${app.slug}`} width={192} height={192} alt="" decoding="async" />
+      </span>
+    </div>
+  );
+}
+
+// A cartoon hand in pixels, tapping the first icon.
+const rows = [
+  "    oooooooooo  ",
+  "    oooooooooo  ",
+  "    XXXXXXXXXX  ",
+  "    X........X  ",
+  "   X.........X  ",
+  "   X..........X ",
+  "  X...........X ",
+  "  X............X",
+  " X.............X",
+  "X...X..........X",
+  "X..XX..X..X..X.X",
+  " XX X..X..X..X.X",
+  "    X..X..X..XX ",
+  "    X..X..XXX   ",
+  "    X..XXX      ",
+  "    X..X        ",
+  "    X..X        ",
+  "    X..X        ",
+  "    X..X        ",
+  "     XX         ",
+];
+const color: Record<string, string> = { X: "#141516", ".": "#F7F7F5", o: "#D3262F" };
+
+function Hand() {
+  return (
+    <span className="app-hand">
+      <svg viewBox="0 0 16 20" shapeRendering="crispEdges">
+        {rows.flatMap((row, y) =>
+          row.split("").map((ch, x) => ch !== " " && <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={color[ch]} />),
+        )}
+      </svg>
+      <span className="app-hint-mouse">Hover to open one</span>
+      <span className="app-hint-touch">Tap one to open it</span>
+    </span>
+  );
+}

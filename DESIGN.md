@@ -88,10 +88,10 @@ bursts once per page load too. The favicon, home screen and Android icons in
 - Page changes turn the screen over in big flat pixels, in a diagonal wave from the
   top left to the bottom right, hold one solid color, then turn away in the same
   order (`WorldTransition`).
-- App phones rest on a home screen with the app's icon. Hover opens the app out of
-  its icon and plays the recording from the start; leaving closes it. A click or the
-  button holds it open. On touch it opens by itself in view (`AppScreen`). A cartoon
-  pixel hand points at them and says how (`AppPointer`).
+- The apps share one phone (`AppPhone`). Its home screen holds every icon, over a photo
+  of the East River. Hover or tap an icon, or its row in the list, and the app opens
+  out of its icon and plays from the start; the next one opens over it. Left alone,
+  the pixel hand taps the first app once. A click on the app, or Close, goes back.
   Icons come from `/app-icon/{slug}`, which follows each app's own site.
 - The nav has two worlds, Work and Life. Photos is part of Life: no link of its own
   in the main nav, Life is lit on `/photos`, and `/life` and the footer link there.
