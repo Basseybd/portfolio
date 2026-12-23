@@ -244,6 +244,8 @@ export type App = {
   alt: string;
   /** A short silent demo that loops in the phone frame. The screen above is its first or last frame. */
   demo?: string;
+  /** A copy of the demo in public/apps, for when the app's own site doesn't answer. */
+  demoCopy?: string;
   /** The icon on the app's own site, which is built from its GitHub. See app/app-icon. */
   icon?: string;
   /** The published privacy policy, when there is one on this site. */
@@ -253,12 +255,12 @@ export type App = {
 // iPhone apps in beta. Screens are {slug}-390.webp and -780.webp, the icon is
 // {slug}-icon.webp, all in public/apps, captured from the real apps with sample lists.
 // Every app also has a demo, and none of them needs an edit here when it's recorded again:
-// Scuff and Slather: {slug}-demo.mp4 in the same folder. Their recorders write that file.
-// Spritzy: played from its own site, where each new recording replaces the last at the same
-// address. next.config.js allows that one host. If it can't load, the still stays up.
-// Icons: Slather and Spritzy come from the app's own site (`icon`), so they follow GitHub.
-// Scuff's site needs a sign-in, so its icon is the copy here, taken from the scuff repo's
-// apps/mobile/assets/images/icon.png.
+// Slather: slather-demo.mp4 in the same folder. Its recorder writes that file.
+// Scuff and Spritzy: played from their own public sites, where each new recording replaces
+// the last at the same address. next.config.js allows those two hosts. If Scuff's can't load,
+// the copy here plays. If nothing loads, the still stays up.
+// Icons: each comes from the app's own site (`icon`), so they follow GitHub. The copies
+// here only stand in when a site doesn't answer.
 // The Apps block hides itself when this is empty.
 export const apps: App[] = [
   {
@@ -267,7 +269,9 @@ export const apps: App[] = [
     line: "A training log with no account needed.",
     body: "Start the workout, log the set, rest, repeat. It stays on your phone unless you sign in or share.",
     alt: "Today in Scuff: a workout called Push B, with the muscles it trains lit orange on a drawn body",
-    demo: "/apps/scuff-demo.mp4",
+    demo: "https://scuff-public.vercel.app/demo/scuff.mp4",
+    demoCopy: "/apps/scuff-demo.mp4",
+    icon: "https://scuff-public.vercel.app/icon.png",
     privacy: "/scuff/privacy",
   },
   {

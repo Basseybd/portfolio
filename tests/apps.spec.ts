@@ -79,8 +79,12 @@ test("without scripts the form still posts, and never puts details in the addres
   await context.close();
 });
 
-// Spritzy's demo lives on its own site. Tests answer for it, so they never depend on that site.
-async function spritzy(page: Page) {
+// Spritzy's and Scuff's demos live on their own sites. Tests answer for them, so they never
+// depend on those sites.
+async function demoSites(page: Page) {
+  await page.route("https://scuff-public.vercel.app/**", (route) =>
+    route.fulfill({ path: "public/apps/scuff-demo.mp4", contentType: "video/mp4" }),
+  );
   await page.route("https://top-notes-woad.vercel.app/**", (route) =>
     route.fulfill({ path: "public/apps/slather-demo.mp4", contentType: "video/mp4" }),
   );
@@ -98,7 +102,7 @@ async function atPhone(page: Page) {
 }
 
 test("picking an app opens it in the phone, and the next one takes its place", async ({ page, isMobile }) => {
-  await spritzy(page);
+  await demoSites(page);
   const { phone, video, state } = await atPhone(page);
   await expect(phone.locator("video")).toHaveCount(3);
   for (const name of names) {
@@ -127,7 +131,7 @@ test("picking an app opens it in the phone, and the next one takes its place", a
 });
 
 test("the icons on the phone open too, a click on the app closes it, and it stays closed", async ({ page, isMobile }) => {
-  await spritzy(page);
+  await demoSites(page);
   const { phone, state } = await atPhone(page);
   const icon = phone.locator('[data-icon="slather"]');
   const box = (await icon.boundingBox())!;
@@ -184,7 +188,7 @@ test("the hand points at the middle icon", async ({ page }) => {
 });
 
 test("left alone, the middle app opens by itself once, and stops when it's scrolled away", async ({ page }) => {
-  await spritzy(page);
+  await demoSites(page);
   const { phone, state } = await atPhone(page);
   await expect(phone).toHaveAttribute("data-open", "");
   expect(await state("Slather")).toMatchObject({ paused: true, time: 0 });
@@ -203,6 +207,14 @@ test("app icons load", async ({ page }) => {
   expect((await page.request.get("/app-icon/nope")).status()).toBe(404);
 });
 
+test("when Scuff's own site doesn't answer, the copy here plays", async ({ page }) => {
+  await page.route("https://scuff-public.vercel.app/**", (route) => route.fulfill({ status: 404, body: "" }));
+  const { video, state } = await atPhone(page);
+  await page.getByRole("button", { name: "Open Scuff in the phone" }).click();
+  await expect.poll(async () => (await state("Scuff")).time).toBeGreaterThan(0.2);
+  expect(await video("Scuff").evaluate((v: HTMLVideoElement) => new URL(v.currentSrc).pathname)).toBe("/apps/scuff-demo.mp4");
+});
+
 test("a demo that can't load leaves its still up", async ({ page }) => {
   await page.route("https://top-notes-woad.vercel.app/**", (route) => route.abort());
   const { phone, video } = await atPhone(page);
@@ -216,7 +228,7 @@ test("a demo that can't load leaves its still up", async ({ page }) => {
 test("with reduced motion nothing opens until it's picked", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
-  await spritzy(page);
+  await demoSites(page);
   const { phone, state } = await atPhone(page);
   const slather = page.getByRole("button", { name: "Open Slather in the phone" });
   await slather.hover();
