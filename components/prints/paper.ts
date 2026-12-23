@@ -471,6 +471,13 @@ function touch(under: Sheet[], s: Sheet) {
 }
 
 /** One 60th of a second. Returns whether anything is still moving. */
+/** Above 0 when the photo side is up. */
+const facing = (s: Sheet) => {
+  let up = 0;
+  for (let i = 1; i < N * 3; i += 3) up += s.n[i];
+  return up / N;
+};
+
 export function step(w: World) {
   w.time += STEP;
   w.quiet += STEP;
@@ -530,6 +537,16 @@ export function step(w: World) {
         for (let j = 0; j < N * 3; j++) s.v[j] *= 0.72;
       } else s.calm = 0;
     }
+    // A print from the opening toss that came down on its face hops up and turns over.
+    if (s.thrown && s !== held && s.calm > 0.1 && facing(s) < 0) {
+      toTop(w, s);
+      s.calm = 0;
+      w.quiet = 0;
+      for (let j = 0; j < N * 3; j += 3) {
+        const across = ((s.p[j] - s.cx) * s.ux + (s.p[j + 2] - s.cz) * s.uz) / s.w;
+        s.v[j + 1] = 10 + across * 7;
+      }
+    }
     let fastest = 0;
     for (let j = 0; j < N * 3; j += 3) fastest = Math.max(fastest, s.v[j] ** 2 + s.v[j + 1] ** 2 + s.v[j + 2] ** 2);
     const moving = s === held || !s.grounded || fastest > REST_SPEED ** 2;
@@ -566,6 +583,29 @@ export function pick(w: World, index: number, x: number, z: number, lift: number
     weight[k] = 0.16 * Math.exp(-d * d);
   }
   w.pinch = { sheet: index, x, y: lift, z, weight, ox, oz };
+}
+
+/** Hold a print still above its spot, photo side up and on top of the rest, ready to be let go. */
+export function raise(w: World, index: number, height: number) {
+  const s = w.sheets[index];
+  for (const o of w.sheets) if (o.live && overlaps(o, s, 0.1)) wake(o);
+  toTop(w, s);
+  wake(s);
+  w.quiet = 0;
+  if (facing(s) < 0) {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < (COLS - 1) / 2; c++) {
+        for (let k = 0; k < 3; k++) {
+          const a = at(c, r) * 3 + k, b = at(COLS - 1 - c, r) * 3 + k;
+          [s.p[a], s.p[b]] = [s.p[b], s.p[a]];
+        }
+      }
+    }
+  }
+  for (let i = 0; i < N * 3; i += 3) s.p[i + 1] += height;
+  s.q.set(s.p);
+  s.v.fill(0);
+  measure(s);
 }
 
 /** Pop a print up off the table from where it was tapped. */

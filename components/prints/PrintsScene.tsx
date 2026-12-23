@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import { decoded } from "@/lib/decoded";
-import { createScene, type PrintScene, type ScenePrint } from "./scene";
+import { createScene, type PrintScene, type PrintStand, type ScenePrint } from "./scene";
 
-export type { ScenePrint };
+export type { PrintStand, ScenePrint };
 
 // Photo prints thrown on a table. On /work ("Off the clock") four of them drop
 // into a loose pile; on /photos (spread) the whole set is tossed across a wide
@@ -16,15 +16,17 @@ type Props = {
   /** Move and draw (on screen, tab shown, and it's time to throw). */
   stepping: boolean;
   fine: boolean;
-  /** A big table with every print thrown across it (/photos), instead of a small pile. */
+  /** A table that fills the screen with every print thrown across it (/photos), instead of a small pile. */
   spread?: boolean;
-  /** Double-click or double-tap a print to open it. */
+  /** Click or tap a print to open it. */
   onOpen?: (index: number) => void;
+  /** Filled with the way to take a print off the table and put it back. */
+  stand?: MutableRefObject<PrintStand | null>;
   onReady: () => void;
   onFail: () => void;
 };
 
-export default function PrintsScene({ prints, stepping, fine, spread = false, onOpen, onReady, onFail }: Props) {
+export default function PrintsScene({ prints, stepping, fine, spread = false, onOpen, stand, onReady, onFail }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   const scene = useRef<PrintScene | null>(null);
@@ -62,13 +64,14 @@ export default function PrintsScene({ prints, stepping, fine, spread = false, on
             const page = document.documentElement.clientWidth;
             const right = Math.max(0, page - r.right);
             if (!spread) return { top: 120, right, bottom: 60, left: Math.min(160, Math.max(0, r.left)) };
-            return { top: 56, right, bottom: 110, left: Math.max(0, r.left) };
+            return { top: Math.max(0, r.top), right, bottom: Math.max(0, window.innerHeight - r.bottom), left: Math.max(0, r.left) };
           },
           onOpen: spread ? (i) => opened.current?.(i) : undefined,
           onFail: () => live && onFail(),
         }, () => live);
         if (!made) return;
         scene.current = made;
+        if (stand) stand.current = made;
       } catch {
         if (live) onFail();
         return;
@@ -82,9 +85,10 @@ export default function PrintsScene({ prints, stepping, fine, spread = false, on
       live = false;
       scene.current?.dispose();
       scene.current = null;
+      if (stand) stand.current = null;
       canvas.remove();
     };
-  }, [prints, fine, spread, onReady, onFail]);
+  }, [prints, fine, spread, stand, onReady, onFail]);
 
   useEffect(() => {
     on.current = stepping;
@@ -92,8 +96,8 @@ export default function PrintsScene({ prints, stepping, fine, spread = false, on
   }, [stepping]);
 
   return (
-    <div ref={box} aria-hidden className="absolute inset-0 select-none [-webkit-touch-callout:none]" style={{ touchAction: "pan-y" }}>
-      <div ref={holder} className={spread ? "prints-far" : "prints-pile"} />
+    <div ref={box} aria-hidden className="absolute inset-0 select-none [-webkit-touch-callout:none]" style={{ touchAction: spread ? "none" : "pan-y" }}>
+      <div ref={holder} className={spread ? undefined : "prints-pile"} />
     </div>
   );
 }
