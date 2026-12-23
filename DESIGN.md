@@ -10,7 +10,7 @@ in-app browser (iOS WebKit).
 - `/` First visit of a session: loose squares in his photos' colors fly in and build the
   B, then the sheet comes apart from the letter outward (`PixelIntro`). Then the landing:
   two doors, **Work** and **Life**, each a pixel abstract. Hover wakes the
-  pixels; a click floods the screen and carries you through.
+  pixels; a click turns the screen over in pixels and carries you through.
 - `/work` The sleek portfolio: the glyph
   portrait running to the edge of the first screen, selected work as an index
   you open one row at a time beside the pixel panel (`WorkPixels`, one picture
@@ -52,7 +52,7 @@ Where graphite meets a light section, `.dissolve` on the graphite one breaks the
 edge into fine pixels. Two sections of the same color part with space alone.
 
 Color comes only from the photos. Each photo has an `accent` in
-`lib/content.ts`, used for the Life flood (taken a little toward graphite).
+`lib/content.ts`, used for the Life page change (taken a little toward graphite).
 Never green UI. Never the old cream, terracotta, or burnt orange.
 
 ## Type
@@ -85,8 +85,15 @@ bursts once per page load too. The favicon, home screen and Android icons in
 - The intro plays once per session, never on a client navigation, and can
   always be skipped with a tap or a key.
 - WebGL must fall back gracefully (show the image).
-- Page changes flood in flat squares from the touch, hold one solid color, then lift
-  with a loose edge of squares (`WorldTransition`).
+- Page changes turn the screen over in big flat pixels, in a diagonal wave from the
+  top left to the bottom right, hold one solid color, then turn away in the same
+  order (`WorldTransition`).
+- App phones rest on a home screen with the app's icon. Hover opens the app out of
+  its icon and plays the recording from the start; leaving closes it. A click or the
+  button holds it open. On touch it opens by itself in view (`AppScreen`).
+- The nav has two worlds, Work and Life. Photos is part of Life: no link of its own
+  in the main nav, Life is lit on `/photos`, and `/life` and the footer link there.
+- On `/life` the photo sits on the page's right margin, to balance the bio.
 - The photo viewer pinches, double taps and drags like a phone's own.
 - Interrupted motion carries on from where it is, never restarts.
 - Images come from `public/photos/{slug}-{640|1200|1620|2400}.webp` via

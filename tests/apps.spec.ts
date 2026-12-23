@@ -88,31 +88,41 @@ async function spritzy(page: Page) {
 
 const demos = ["Scuff", "Slather", "Spritzy"];
 for (const name of demos) {
-  test(`the ${name} demo plays in its phone while it is on screen, and pauses on request`, async ({ page }) => {
+  test(`${name} opens from its icon and plays, then closes`, async ({ page, isMobile }) => {
     await spritzy(page);
     await page.goto("/work", { waitUntil: "networkidle" });
     await expect(page.locator("#apps video")).toHaveCount(3);
-    const video = page.locator("#apps video").nth(demos.indexOf(name));
+    const phone = page.locator("#apps .app-phone").nth(demos.indexOf(name));
+    const video = phone.locator("video");
     const state = () => video.evaluate((v: HTMLVideoElement) => ({ paused: v.paused, time: v.currentTime, muted: v.muted }));
     // Nothing plays or downloads before the visitor gets there.
+    await expect(phone).toHaveAttribute("data-open", "false");
     expect(await state()).toMatchObject({ paused: true, time: 0 });
 
-    await video.scrollIntoViewIfNeeded();
-    const pause = page.getByRole("button", { name: `Pause the ${name} demo` });
-    await expect(pause).toBeVisible();
+    // A mouse opens it by hovering; on touch it opens once it's in view.
+    await phone.scrollIntoViewIfNeeded();
+    if (!isMobile) await phone.hover();
+    await expect(phone).toHaveAttribute("data-open", "true");
     await expect.poll(async () => (await state()).time).toBeGreaterThan(0.2);
     expect((await state()).muted).toBe(true);
     await expect(video).toHaveCSS("opacity", "1");
+    if (!isMobile) {
+      await page.mouse.move(2, 300);
+      await expect(phone).toHaveAttribute("data-open", "false");
+      await expect.poll(async () => (await state()).paused).toBe(true);
+      await page.getByRole("button", { name: `Play the ${name} demo` }).click();
+      await expect(phone).toHaveAttribute("data-open", "true");
+    }
 
     // The button clears a thumb, sits inside the page, and does not cover the app's name.
-    const button = (await pause.boundingBox())!;
+    const close = page.getByRole("button", { name: `Close the ${name} demo` });
+    const button = (await close.boundingBox())!;
     const icon = (await page.getByRole("heading", { name }).locator("img").boundingBox())!;
     expect(button.width).toBeGreaterThanOrEqual(44);
     expect(button.height).toBeGreaterThanOrEqual(44);
     expect(button.x).toBeGreaterThan(icon.x + icon.width + 80);
-
-    await pause.click();
-    await expect.poll(async () => (await state()).paused).toBe(true);
+    await close.click();
+    await expect(phone).toHaveAttribute("data-open", "false");
     await page.getByRole("button", { name: `Play the ${name} demo` }).click();
     await expect.poll(async () => (await state()).paused).toBe(false);
 
@@ -127,6 +137,10 @@ test("a demo that can't load leaves its still up", async ({ page }) => {
   await page.goto("/work", { waitUntil: "networkidle" });
   const video = page.locator("#apps video").nth(2);
   await video.scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Play the Spritzy demo" }).or(page.getByRole("button", { name: "Close the Spritzy demo" })).waitFor();
+  const phone = page.locator("#apps .app-phone").nth(2);
+  await phone.hover();
+  await expect(phone).toHaveAttribute("data-open", "true");
   await page.waitForTimeout(600);
   await expect(video).toHaveCSS("opacity", "0");
   await expect(page.getByAltText(/^Spritzy asking/)).toBeVisible();
@@ -139,6 +153,7 @@ test("with reduced motion the demos wait for the play button", async ({ browser 
   await page.goto("/work", { waitUntil: "networkidle" });
   const video = page.locator("#apps video").nth(1);
   await video.scrollIntoViewIfNeeded();
+  await expect(page.locator("#apps .app-phone").nth(1)).toHaveAttribute("data-open", "true");
   const play = page.getByRole("button", { name: "Play the Slather demo" });
   await expect(play).toBeVisible();
   await page.waitForTimeout(600);

@@ -44,11 +44,12 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
   const pinTop = () => (pin.current ? parseFloat(getComputedStyle(pin.current).top) || 0 : 0);
 
   // Prints are sized in CSS against the stage (container units), so they're on
-  // the page from the first paint: 80% of its height, or its full width if
-  // that's smaller. A wider photo gets shorter instead of shrinking the rest.
+  // the page from the first paint: 88% of its height, or its full width if
+  // that's smaller. They sit on the page's right margin, so the photo balances
+  // the bio on the left one. A wider photo gets shorter instead of shrinking the rest.
   const box = (p: Photo) => {
     const r = p.width / p.height;
-    return { width: `min(${(80 * r).toFixed(3)}cqh, 100cqw)`, height: `min(80cqh, ${(100 / r).toFixed(3)}cqw)` };
+    return { width: `min(${(88 * r).toFixed(3)}cqh, 100cqw)`, height: `min(88cqh, ${(100 / r).toFixed(3)}cqw)` };
   };
 
   useEffect(() => {
@@ -258,7 +259,7 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
                   aria-hidden={!isFront}
                   aria-label={`View larger: ${p.title}`}
                   onClick={() => setViewing(i)}
-                  className="absolute inset-0 m-auto block cursor-zoom-in overflow-hidden"
+                  className="absolute inset-0 my-auto ml-auto block cursor-zoom-in overflow-hidden"
                   style={{
                     ...box(p),
                     zIndex: i + 1,
@@ -287,7 +288,7 @@ export default function PhotoStack({ photos, seeAll, lens }: { photos: Photo[]; 
           <div
             aria-hidden
             ref={hint}
-            className="stack-hint pointer-events-none absolute bottom-3 left-1/2 z-[100] flex -translate-x-1/2 flex-col items-center gap-1.5 text-[0.8rem] text-silver"
+            className="stack-hint pointer-events-none absolute bottom-3 left-0 z-[100] flex flex-col items-start gap-1.5 text-[0.8rem] text-silver"
           >
             <span className="whitespace-pre">
               {"Scroll to see more".split("").map((c, i) => (

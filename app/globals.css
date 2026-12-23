@@ -244,6 +244,65 @@ body:has(.life-page) {
   }
 }
 
+/* An app opening from its icon (AppScreen). Closed, the window is scaled down and cut
+   to a square, with the icon covering it; open, it's the whole screen. */
+.app-home {
+  position: absolute;
+  inset: 0;
+  /* The same resting dots as the Selected work panel. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath fill='%2334363A' d='M5 5h2v2H5z'/%3E%3C/svg%3E") center / 12px;
+}
+.app-name {
+  position: absolute;
+  top: calc(50% + 19cqw);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #ecedeb;
+  transition: opacity 0.2s ease;
+}
+.app-phone > div {
+  container-type: inline-size;
+}
+.app-window {
+  --open: cubic-bezier(0.22, 1, 0.3, 1);
+  position: relative;
+  clip-path: inset(0 0 0 0 round 0);
+  transition: transform 0.62s var(--open), clip-path 0.62s var(--open);
+}
+.app-icon {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: auto;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.11s linear;
+}
+.app-phone[data-open="false"] .app-window {
+  transform: scale(0.32);
+  /* The screen is 780 by 1688, so a centered square leaves 26.9% above and below. */
+  clip-path: inset(26.9% 0 26.9% 0 round 22cqw);
+  transition-duration: 0.46s;
+}
+.app-phone[data-open="false"] .app-icon {
+  opacity: 1;
+  transition: opacity 0.18s linear 0.2s;
+}
+.app-phone[data-open="true"] .app-name {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-window,
+  .app-icon,
+  .app-name {
+    transition: none;
+  }
+}
+
 /* /photos: big and small frames that always close up into a full block
    (lib/photo-layout.ts picks the spans). Sixty columns, so halves, thirds,
    quarters and fifths all land on a line. The gaps are padding on each frame. */
