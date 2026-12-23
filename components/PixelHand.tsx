@@ -1,8 +1,9 @@
 "use client";
 
 // The little hand by the contact form, drawn in the same equal squares as the B.
-// It waves when you arrive, turns into three dots while you type, a row of
-// squares on the move while the message sends, and a check once it's in.
+// It waves when you arrive, swinging in an arc from the wrist with little motion
+// lines beside it, turns into three dots while you type, a row of squares on the
+// move while the message sends, and a check once it's in.
 // Every square is on a spring, so one shape rearranges into the next.
 // Stops offscreen and in hidden tabs; reduced motion gets a still per state.
 
@@ -11,25 +12,26 @@ import { sparkColors } from "@/lib/mark";
 
 export type HandState = "idle" | "typing" | "thinking" | "done";
 
-const GRID = 18;
+const GRID = 32;
 const SETTLE = 0.6; // seconds a change of shape takes
 const INK = "#141516";
-const hand = [
-  "       XX     ",
-  "    XX XX XX  ",
-  "    XX XX XX  ",
-  "    XX XX XX X",
-  "    XX XX XXXX",
-  "    XX XX XXXX",
-  "XX  XXXXXXXXXX",
-  "XXX XXXXXXXXXX",
-  " XXXXXXXXXXXX ",
-  "  XXXXXXXXXXX ",
-  "   XXXXXXXXX  ",
-  "    XXXXXXX   ",
-  "    ooooooo   ",
-  "    ooooooo   ",
+
+// The hand is a palm, four fingers and a thumb around a wrist that stays put. Each
+// pose turns it by an angle and keeps the squares whose centers fall inside, so it
+// swings like a hand and still sits on the grid.
+const WRIST = [18.5, 29] as const;
+const PALM = { up: 6, rx: 5.6, ry: 5.9 };
+// Where each finger starts, the way it points (degrees), its length and half width.
+const fingers = [
+  [-4.1, 8, -20, 8.6, 1.4],
+  [-1.5, 9, -7, 10.6, 1.4],
+  [1.3, 9, 5, 10.6, 1.4],
+  [4, 8, 17, 9, 1.4],
+  [3.5, 4, 50, 9, 1.55],
 ];
+const LEFT = -34;
+const SWING = 30;
+const STEP = 3;
 const check = [
   "          XX",
   "         XXX",
@@ -40,38 +42,92 @@ const check = [
   "  XXXXX     ",
   "   XXX      ",
 ];
+const rad = (deg: number) => (deg * Math.PI) / 180;
 
 type Cell = [x: number, y: number, color: boolean];
 
-// tip: how far the top of the hand leans. Fingers move together, the palm half as
-// far and the cuff not at all, so no gap ever opens inside it.
-const read = (rows: string[], dx: number, dy: number, tip = 0, all = false): Cell[] =>
+// A shape drawn at twice its size, so it holds its own next to the hand.
+const double = (rows: string[], dx: number, dy: number): Cell[] =>
   rows.flatMap((row, y) =>
     row.split("").flatMap((ch, x): Cell[] =>
-      ch === " " ? [] : [[x + dx + (y < 6 ? tip : y < 10 ? tip / 2 : 0), y + dy, all || ch === "o"]],
+      ch === " " ? [] : [0, 1, 2, 3].map((n): Cell => [x * 2 + (n & 1) + dx, y * 2 + (n >> 1) + dy, true]),
     ),
   );
 
+// One square wide, centered on the wrist, with the stair corners taken out.
+const arc = (radius: number, from: number, to: number): Cell[] => {
+  const path: Cell[] = [];
+  for (let a = from; a <= to; a += 0.5) {
+    const x = Math.floor(WRIST[0] + radius * Math.sin(rad(a)));
+    const y = Math.floor(WRIST[1] - radius * Math.cos(rad(a)));
+    const end = path[path.length - 1];
+    if (!end || end[0] !== x || end[1] !== y) path.push([x, y, true]);
+  }
+  const line: Cell[] = [];
+  path.forEach((c, i) => {
+    const before = line[line.length - 1];
+    const after = path[i + 1];
+    // A corner: the squares either side of it already touch at theirs.
+    if (before && after && Math.abs(before[0] - after[0]) === 1 && Math.abs(before[1] - after[1]) === 1) return;
+    line.push(c);
+  });
+  return line;
+};
+// Motion lines on the side the hand has just left.
+const lines = {
+  right: [...arc(21.5, 5, 26), ...arc(24.5, 8, 25)],
+  left: [...arc(21.5, -54, -34), ...arc(24.5, -49, -36)],
+};
+
+const poses = new Map<number, Cell[]>();
+const pose = (deg: number): Cell[] => {
+  const made = poses.get(deg);
+  if (made) return made;
+  const cos = Math.cos(rad(deg));
+  const sin = Math.sin(rad(deg));
+  const cells: Cell[] = [];
+  for (let y = 0; y < GRID; y++) {
+    for (let x = 0; x < GRID; x++) {
+      const px = x + 0.5 - WRIST[0];
+      const py = WRIST[1] - y - 0.5;
+      // The square's center, as the upright hand sees it.
+      const u = px * cos - py * sin;
+      const v = px * sin + py * cos;
+      const inPalm = (u / PALM.rx) ** 2 + ((v - PALM.up) / PALM.ry) ** 2 < 1;
+      const inFinger = fingers.some(([bx, by, way, length, half]) => {
+        const dx = Math.sin(rad(way));
+        const dy = Math.cos(rad(way));
+        const along = Math.max(0, Math.min(length, (u - bx) * dx + (v - by) * dy));
+        return Math.hypot(u - bx - along * dx, v - by - along * dy) < half;
+      });
+      if (inPalm || inFinger) cells.push([x, y, false]);
+    }
+  }
+  const all = [...cells, ...(deg < LEFT + SWING / 2 ? lines.right : lines.left)];
+  poses.set(deg, all);
+  return all;
+};
+
 const shape = (state: HandState, t: number): Cell[] => {
-  if (state === "done") return read(check, 3, 5, 0, true);
+  if (state === "done") return double(check, 4, 8);
   if (state === "typing") {
-    return [2, 7, 12].flatMap((x, i) => {
-      const y = 8 - Math.max(0, Math.round(3 * Math.sin(t * 7 - i * 0.9)));
-      return Array.from({ length: 9 }, (_, n): Cell => [x + (n % 3), y + Math.floor(n / 3), false]);
+    return [3, 13, 23].flatMap((x, i) => {
+      const y = 15 - Math.max(0, Math.round(6 * Math.sin(t * 7 - i * 0.9)));
+      return Array.from({ length: 36 }, (_, n): Cell => [x + (n % 6), y + Math.floor(n / 6), false]);
     });
   }
   if (state === "thinking") {
-    // Six blocks of four, one lit at a time.
+    // Six blocks, one lit at a time.
     const lit = Math.floor(t * 9) % 6;
-    return Array.from({ length: 24 }, (_, n): Cell => {
-      const block = n >> 2;
-      return [block * 3 + (n & 1), 8 + ((n >> 1) & 1), block === lit];
+    return Array.from({ length: 96 }, (_, n): Cell => {
+      const block = n >> 4;
+      return [block * 5 + 1 + (n & 3), 14 + ((n >> 2) & 3), block === lit];
     });
   }
-  // Three waves, then a rest.
-  const c = (t - SETTLE) % 4.6;
-  const tip = c > 0 && c < 1.9 ? 2 * Math.round(Math.sin((c / 1.9) * Math.PI * 6)) : 0;
-  return read(hand, 2, 2, tip);
+  // Three waves from the wrist, then a rest.
+  const c = (t - SETTLE) % 4.4;
+  const swing = c > 0 && c < 2.1 ? (1 - Math.cos((c / 2.1) * Math.PI * 6)) / 2 : 0;
+  return pose(LEFT + STEP * Math.round((SWING * swing) / STEP));
 };
 
 export default function PixelHand({ state, className }: { state: HandState; className?: string }) {
@@ -85,7 +141,7 @@ export default function PixelHand({ state, className }: { state: HandState; clas
     if (!canvas || !ctx) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const accent = sparkColors[0] ?? "#D3262F";
-    const most = read(hand, 0, 0).length;
+    const most = 420; // more squares than any pose needs
     // x, y, size, and their speeds.
     const squares = Array.from({ length: most }, () => ({ x: GRID / 2, y: GRID / 2, s: 0, vx: 0, vy: 0, vs: 0, color: INK }));
     let since = performance.now();
