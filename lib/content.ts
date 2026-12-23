@@ -259,7 +259,8 @@ export const apps: App[] = [
     name: "Scuff",
     line: "A training log with no account needed.",
     body: "Start the workout, log the set, rest, repeat. It stays on your phone unless you sign in or share.",
-    alt: "A Scuff workout called Pull A, with warm-up steps, sets to log and a rest timer",
+    alt: "Today in Scuff: a workout called Push B, with the muscles it trains lit red on a body",
+    demo: "/apps/scuff-demo.mp4",
     privacy: "/scuff/privacy",
   },
   {
