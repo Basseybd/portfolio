@@ -168,7 +168,7 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
   ground.receiveShadow = true;
   scene.add(ground);
 
-  let thin = 0; // depth steps that make up a print's thickness, from this far away
+  let thin = 0; // depth steps to favor a print over the one below it, from this far away
   const table: Table = { halfW: 1, halfD: 1 };
   const size = { w: 1, h: 1 };
   const corner = new THREE.Vector2();
@@ -201,7 +201,7 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
     const dist = seen / (Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * camera.aspect);
     camera.position.set(0, Math.sin(ELEVATION) * dist, Math.cos(ELEVATION) * dist);
     camera.far = dist * 3;
-    thin = (0.06 * 2 ** 24) / dist ** 2;
+    thin = (0.2 * 2 ** 24) / dist ** 2;
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
     const p = new THREE.Vector3();
