@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createWorld, flick, pick, raise, step, toss, type World } from "../components/prints/paper";
+import { createWorld, drop, flick, pick, step, toss, type World } from "../components/prints/paper";
 import { photos } from "../lib/content";
 
 // The paper physics runs without a browser, so most of this checks it directly.
@@ -10,6 +10,7 @@ const run = (w: World, seconds: number) => {
   return moving;
 };
 const faceUp = (w: World) => w.sheets.every((s) => s.n.filter((_, i) => i % 3 === 1).reduce((a, b) => a + b, 0) > 0);
+const middle = (s: World["sheets"][number]) => s.p[17 * 3 + 1]; // how high its middle is
 const table = (halfW: number, halfD: number, n: number) => {
   const t = { halfW, halfD };
   return createWorld(Array.from({ length: n }, (_, i) => (i % 4 === 1 ? 0.67 : 1.4)), t, toss(n, t));
@@ -98,16 +99,42 @@ for (const [w, d] of [
   });
 }
 
-test("a photo put back from the viewer falls photo side up where it was", () => {
+test("the opening throw is one calm go: low, level and down in about a second", () => {
+  for (const [halfW, halfD] of [[3.05, 4.64], [5.97, 3.53], [7.66, 3.53]]) {
+    const w = table(halfW, halfD, 23);
+    let high = 0;
+    let level = 1;
+    for (let i = 0; i < 90; i++) {
+      step(w);
+      for (const s of w.sheets) {
+        if (!s.live || s.grounded) continue;
+        high = Math.max(high, middle(s));
+        level = Math.min(level, s.n.filter((_, k) => k % 3 === 1).reduce((a, b) => a + b, 0) / (s.n.length / 3));
+      }
+    }
+    expect(high).toBeLessThan(3.5);
+    expect(level).toBeGreaterThan(0.45);
+    expect(w.sheets.every((s) => s.live && middle(s) < 1)).toBe(true);
+    expect(run(w, 6)).toBe(false);
+  }
+});
+
+test("a photo let go from the viewer falls flat, photo side up, near the middle", () => {
   const w = table(5.6, 3.9, 6);
   run(w, 12);
   const s = w.sheets[3];
-  const { cx, cz } = s;
-  raise(w, 3, 1.3);
-  expect(Math.min(...Array.from(s.p).filter((_, i) => i % 3 === 1))).toBeGreaterThan(1.2);
-  expect(run(w, 10)).toBe(false);
+  drop(w, 3, { x: 0, y: 10, z: 5 }, { x: 0.8, y: 0, z: 0 }, { x: 0, y: -0.5, z: 1 }, { x: 0.6, z: 0.3 }, 0.5);
+  let seconds = 0;
+  while (!s.grounded && seconds < 3) {
+    step(w);
+    seconds += 1 / 60;
+    expect(faceUp(w)).toBe(true);
+  }
+  expect(seconds).toBeLessThan(1.3);
+  expect(run(w, 8)).toBe(false);
   expect(faceUp(w)).toBe(true);
-  expect(Math.hypot(s.cx - cx, s.cz - cz)).toBeLessThan(0.8);
+  expect(Math.max(...w.sheets.map((o) => o.layer))).toBe(s.layer);
+  expect(Math.hypot(s.cx - 0.6, s.cz - 0.3)).toBeLessThan(0.8);
 });
 
 test.describe("the photo table", () => {
@@ -120,7 +147,7 @@ test.describe("the photo table", () => {
 
   test("fills the screen, holds the page still, and goes back to the same spot", async ({ page, isMobile }) => {
     const table = page.getByRole("dialog", { name: "Photos on a table" });
-    const back = page.getByRole("button", { name: "Back to grid view" });
+    const back = page.getByRole("button", { name: "Go back to grid view" });
     const y = await page.evaluate(() => window.scrollY);
     const box = (await table.boundingBox())!;
     const view = page.viewportSize()!;
@@ -175,5 +202,9 @@ test.describe("the photo table", () => {
     await expect(viewer).toHaveCount(0, { timeout: 10_000 });
     await expect(table).toBeVisible();
     await expect(page).toHaveURL(/\/photos$/);
+  });
+
+  test("says nothing but the way back", async ({ page }) => {
+    await expect(page.getByRole("dialog", { name: "Photos on a table" })).toHaveText("Go back to grid view");
   });
 });

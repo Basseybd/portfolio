@@ -86,6 +86,7 @@ export default function PhotoTable({
     <dialog
       ref={ref}
       aria-label={photoTable.label}
+      aria-busy={!ready}
       className="m-0 h-[100dvh] max-h-none w-screen max-w-none overflow-hidden bg-ground p-0 text-ink backdrop:bg-transparent"
       style={{ overscrollBehavior: "contain", touchAction: "none" }}
       onCancel={(e) => {
@@ -93,10 +94,7 @@ export default function PhotoTable({
         onLeave();
       }}
     >
-      {!ready && (
-        <p className="absolute inset-0 flex items-center justify-center text-[0.95rem] text-stone">{photoTable.loading}</p>
-      )}
-      <div className={`absolute inset-x-0 bottom-14 top-16 transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`}>
+      <div className={`absolute inset-x-0 bottom-4 top-12 transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`}>
         <Boundary onFail={onFail}>
           <PrintsScene
             prints={prints}
@@ -110,14 +108,16 @@ export default function PhotoTable({
           />
         </Boundary>
       </div>
-      <div className="pointer-events-none absolute right-[max(1.25rem,env(safe-area-inset-right))] top-0 flex h-16 items-center sm:right-8">
-        <button type="button" onClick={onLeave} className="btn pointer-events-auto min-h-11 px-5 text-[0.95rem] font-medium">
+      {/* Just words in the corner. Their background is the table's, so they stay readable over a print. */}
+      <button
+        type="button"
+        onClick={onLeave}
+        className="group absolute right-[max(0.75rem,env(safe-area-inset-right))] top-1 inline-flex min-h-11 items-center px-2 text-[0.95rem] font-medium text-ink sm:right-6 sm:top-3"
+      >
+        <span className="bg-ground px-1.5 underline decoration-transparent decoration-1 underline-offset-4 transition-colors duration-200 group-hover:decoration-ink">
           {photoTable.close}
-        </button>
-      </div>
-      <p className="page pointer-events-none absolute inset-x-0 bottom-0 flex min-h-14 items-center justify-center pb-[env(safe-area-inset-bottom)] text-center text-[0.85rem] leading-snug text-stone">
-        <span className="bg-ground px-3 py-1">{fine ? photoTable.hint.fine : photoTable.hint.touch}</span>
-      </p>
+        </span>
+      </button>
     </dialog>
   );
 }

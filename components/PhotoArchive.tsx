@@ -5,7 +5,7 @@ import Lightbox from "@/components/Lightbox";
 import { useReveal } from "@/components/useReveal";
 import PhotoTable from "@/components/prints/PhotoTable";
 import type { PrintStand } from "@/components/prints/PrintsScene";
-import { canRun } from "@/components/prints/PrintsTable";
+import { canRun, warmPrints } from "@/components/prints/PrintsTable";
 import { layout, type Frame } from "@/lib/photo-layout";
 import { photoCategories, photoTable, photoSrc, photoSrcSet, type Photo, type PhotoCategory } from "@/lib/content";
 
@@ -174,6 +174,8 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
           <button
             type="button"
             onClick={tossThem}
+            onPointerEnter={warmPrints}
+            onFocus={warmPrints}
             className="link inline-flex min-h-11 items-center text-[0.95rem] font-medium text-ink decoration-ink/40 hover:decoration-ink"
           >
             {photoTable.open}
