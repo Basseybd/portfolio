@@ -159,7 +159,8 @@ export default function Lightbox({ photos, index, stand, closing: told = false, 
     const pad = getComputedStyle(box);
     const w = b.width - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
     const [pw, ph] = [Number(img.getAttribute("width")), Number(img.getAttribute("height"))];
-    const s = Math.min(w / pw, b.height / ph);
+    // Never wider than the size it asks for, the same as once it has loaded.
+    const s = Math.min(w / pw, b.height / ph, (parseFloat(img.sizes) || Infinity) / pw);
     return new DOMRect(b.left + (b.width - pw * s) / 2, b.top + (b.height - ph * s) / 2, pw * s, ph * s);
   };
   // Settle any flight still in the air: the real photo takes over.
