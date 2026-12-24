@@ -30,7 +30,8 @@ const GRIP = 0.3; // friction with the table and between prints
 const DRAG_UNDER = 0.22; // how much a sliding print pulls the one below
 const BOUNCE = 0.16;
 const RIGHTING = 13; // nudges an airborne print face up
-const STEADY = 7; // holds a print from the opening throw level, so it sails instead of flapping
+const LOOSE = 0.6; // holds a falling print together, loose enough to flutter and tip
+const SKIP = 2.6; // the most a landing print hops
 const STEER = 9; // how firmly it heads for its spot
 const MAX_SPEED = 26;
 const REST_SPEED = 0.16;
@@ -321,8 +322,8 @@ function forces(w: World, s: Sheet, held: boolean) {
     }
   }
 
-  // The opening throw, and a photo dropped from the viewer: calm in the air, and on its way somewhere.
-  const steady = s.thrown && !held && !s.grounded ? STEADY * H : 0;
+  // The opening throw, and a photo dropped from the viewer: loose in the air, but on its way somewhere.
+  const steady = s.thrown && !held && !s.grounded ? LOOSE * H : 0;
   let gx = 0, gz = 0;
   if (s.grounded) s.aim = null;
   else if (s.aim?.slope && !held) {
@@ -335,7 +336,7 @@ function forces(w: World, s: Sheet, held: boolean) {
     gz = ((s.aim.z - s.cz) / left - mz) * STEER * H;
   }
 
-  const right = s.thrown ? RIGHTING * 2.2 : RIGHTING;
+  const right = s.thrown ? RIGHTING * 1.3 : RIGHTING;
 
   const { hand, table } = w;
   const handSpeed = hand.on ? Math.hypot(hand.vx, hand.vz) : 0;
@@ -553,8 +554,8 @@ export function step(w: World) {
         s.v[j] = (s.p[j] - s.q[j]) / H;
         // A quick slap on the table springs back a touch.
         if (j % 3 === 1 && before < -2.5 && s.v[j] > before * 0.5) s.v[j] = Math.max(s.v[j], -before * BOUNCE);
-        // Landing in a crowd shouldn't kick it back up.
-        if (s.aimed && s.grounded && j % 3 === 1 && s.v[j] > 0.8) s.v[j] = 0.8;
+        // Landing in a crowd can knock it about, but not kick it back up.
+        if (s.aimed && s.grounded && j % 3 === 1 && s.v[j] > SKIP) s.v[j] = SKIP;
       }
       measure(s);
     }
@@ -629,16 +630,17 @@ type V3 = { x: number; y: number; z: number };
 
 /**
  * Let a print go in the air, flat, photo side up and on top of the rest. `across` and `down`
- * run from its middle to its right and bottom edges. It comes down flat on `aim`, in a straight
- * line, so to someone looking from where it started it just gets smaller.
+ * run from its middle to its right and bottom edges. Its middle heads straight for `aim`, so to
+ * someone looking from where it started it just gets smaller. `tip` sends one side down first,
+ * which sets it rocking on the way.
  */
-export function drop(w: World, index: number, mid: V3, across: V3, down: V3, aim: Aim, spin: number) {
+export function drop(w: World, index: number, mid: V3, across: V3, down: V3, aim: Aim, spin: number, tip = { across: 0, down: 0 }) {
   const s = w.sheets[index];
   toTop(w, s);
   wake(s);
   w.quiet = 0;
   s.thrown = true;
-  s.air = 0.3;
+  s.air = 0.55;
   const slope = { x: (mid.x - aim.x) / mid.y, z: (mid.z - aim.z) / mid.y };
   s.aim = { ...aim, slope };
   s.aimed = true;
@@ -650,7 +652,7 @@ export function drop(w: World, index: number, mid: V3, across: V3, down: V3, aim
       s.p[i + 1] = mid.y + across.y * a + down.y * d;
       s.p[i + 2] = mid.z + across.z * a + down.z * d;
       s.v[i] = -mid.y * 0.3 * slope.x + spin * (s.p[i + 2] - mid.z);
-      s.v[i + 1] = -mid.y * 0.3;
+      s.v[i + 1] = -mid.y * 0.3 + tip.across * a + tip.down * d;
       s.v[i + 2] = -mid.y * 0.3 * slope.z - spin * (s.p[i] - mid.x);
     }
   }
@@ -727,20 +729,21 @@ export function toss(n: number, table: Table): Launch[] {
     const x = spot.x * 0.3;
     const z = table.halfD + 2.2;
     const far = z - spot.z;
-    const t = 0.62 + far * 0.035;
+    const lob = seeded(i, 6); // some skim in low, some go up high
+    const t = 0.6 + far * 0.035 + lob * 0.34;
     return {
-      at: 0.05 + turn * 0.016,
+      at: 0.05 + turn * 0.016 + seeded(i, 7) * 0.22,
       x,
       y: 1.4 + turn * 0.03,
       z,
       vx: (spot.x - x) / t,
-      vy: 4.2 + far * 0.42,
+      vy: 3.6 + far * 0.42 + lob * 6,
       vz: -far / t,
-      yaw: r(5) * 0.9,
-      pitch: 0.12,
-      roll: r(10) * 0.16,
-      spin: r(11) * 2.2,
-      aim: { x: spot.x, z: spot.z + 0.5 }, // short of its spot, because it slides
+      yaw: r(5) * 2.4,
+      pitch: 0.12 + r(9) * 2,
+      roll: r(10) * 2.1,
+      spin: r(11) * 13,
+      aim: { x: spot.x + r(13) * 0.9, z: spot.z + 0.5 + r(14) * 0.7 }, // short of its spot, because it slides
     };
   });
 }

@@ -507,6 +507,8 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
   const project = new THREE.Vector3();
   const photoOnScreen = (i: number): Quad => {
     const { p, w, h } = world.sheets[i];
+    const { last } = sheets[i];
+    const part = world.sheets[i].asleep ? 1 : owed / STEP; // as drawn: part way from the last step to this one
     const r = box.getBoundingClientRect();
     camera.clearViewOffset();
     const cu = BORDER * (COLS - 1);
@@ -516,7 +518,10 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
       const c = Math.min(COLS - 2, Math.floor(u)), d = Math.min(ROWS - 2, Math.floor(v));
       const fu = u - c, fv = v - d;
       const axis = (k: number) => {
-        const q = (x: number, y: number) => p[(y * COLS + x) * 3 + k];
+        const q = (x: number, y: number) => {
+          const j = (y * COLS + x) * 3 + k;
+          return last[j] + (p[j] - last[j]) * part;
+        };
         return (q(c, d) * (1 - fu) + q(c + 1, d) * fu) * (1 - fv) + (q(c, d + 1) * (1 - fu) + q(c + 1, d + 1) * fu) * fv;
       };
       project.set(axis(0), axis(1), axis(2)).project(camera);
@@ -561,7 +566,9 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
         right.multiplyScalar(PRINT_W / 2),
         up.multiplyScalar(-world.sheets[i].h / 2),
         { x: stray(Math.min(1.6, table.halfW * 0.35)), z: stray(table.halfD * 0.2) },
-        stray(0.7),
+        stray(2.2),
+        // One side goes first, so it rocks on the way down.
+        { across: (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 2), down: stray(2) },
       );
       sheets[i].last.set(world.sheets[i].p);
       sheets[i].away = sheets[i].drawn = false;

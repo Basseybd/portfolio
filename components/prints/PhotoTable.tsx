@@ -108,13 +108,14 @@ export default function PhotoTable({
           />
         </Boundary>
       </div>
-      {/* Just words in the corner. Their background is the table's, so they stay readable over a print. */}
+      {/* Just words in the corner, underlined like the link that opens the table. Their background
+          is the table's, so they stay readable over a print. */}
       <button
         type="button"
         onClick={onLeave}
-        className="group absolute right-[max(0.75rem,env(safe-area-inset-right))] top-1 inline-flex min-h-11 items-center px-2 text-[0.95rem] font-medium text-ink sm:right-6 sm:top-3"
+        className="group absolute left-[max(0.75rem,env(safe-area-inset-left))] top-1 inline-flex min-h-11 items-center px-2 text-[0.95rem] font-medium text-ink sm:left-6 sm:top-3"
       >
-        <span className="bg-ground px-1.5 underline decoration-transparent decoration-1 underline-offset-4 transition-colors duration-200 group-hover:decoration-ink">
+        <span className="link bg-ground decoration-ink/40 group-hover:decoration-ink">
           {photoTable.close}
         </span>
       </button>
