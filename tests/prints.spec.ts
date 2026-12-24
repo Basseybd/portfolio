@@ -99,12 +99,12 @@ for (const [w, d] of [
   });
 }
 
-test("the opening throw is one calm go: low, level and down in about a second", () => {
+test("the opening throw is one loose go: it tumbles, but stays low and is down in about two seconds", () => {
   for (const [halfW, halfD] of [[3.05, 4.64], [5.97, 3.53], [7.66, 3.53]]) {
     const w = table(halfW, halfD, 23);
     let high = 0;
     let level = 1;
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 140; i++) {
       step(w);
       for (const s of w.sheets) {
         if (!s.live || s.grounded) continue;
@@ -112,25 +112,27 @@ test("the opening throw is one calm go: low, level and down in about a second", 
         level = Math.min(level, s.n.filter((_, k) => k % 3 === 1).reduce((a, b) => a + b, 0) / (s.n.length / 3));
       }
     }
-    expect(high).toBeLessThan(3.5);
-    expect(level).toBeGreaterThan(0.45);
+    expect(high).toBeLessThan(5.5);
+    expect(level).toBeLessThan(0.75);
+    expect(level).toBeGreaterThan(0.1);
     expect(w.sheets.every((s) => s.live && middle(s) < 1)).toBe(true);
-    expect(run(w, 6)).toBe(false);
+    expect(run(w, 8)).toBe(false);
+    expect(faceUp(w)).toBe(true);
   }
 });
 
-test("a photo let go from the viewer falls flat, photo side up, near the middle", () => {
+test("a photo let go from the viewer rocks on the way down and lands photo side up, near the middle", () => {
   const w = table(5.6, 3.9, 6);
   run(w, 12);
   const s = w.sheets[3];
-  drop(w, 3, { x: 0, y: 10, z: 5 }, { x: 0.8, y: 0, z: 0 }, { x: 0, y: -0.5, z: 1 }, { x: 0.6, z: 0.3 }, 0.5);
+  drop(w, 3, { x: 0, y: 10, z: 5 }, { x: 0.8, y: 0, z: 0 }, { x: 0, y: -0.5, z: 1 }, { x: 0.6, z: 0.3 }, 1.8, { across: 4, down: 1.5 });
   let seconds = 0;
   while (!s.grounded && seconds < 3) {
     step(w);
     seconds += 1 / 60;
     expect(faceUp(w)).toBe(true);
   }
-  expect(seconds).toBeLessThan(1.3);
+  expect(seconds).toBeLessThan(1.4);
   expect(run(w, 8)).toBe(false);
   expect(faceUp(w)).toBe(true);
   expect(Math.max(...w.sheets.map((o) => o.layer))).toBe(s.layer);
@@ -156,7 +158,8 @@ test.describe("the photo table", () => {
     const b = (await back.boundingBox())!;
     expect(b.height).toBeGreaterThanOrEqual(44);
     expect(b.y).toBeLessThan(40);
-    expect(b.x + b.width).toBeGreaterThan(view.width - 60);
+    expect(b.x).toBeLessThan(40);
+    await expect(back.locator("span")).toHaveCSS("text-decoration-line", "underline");
 
     if (!isMobile) await page.mouse.wheel(0, 900);
     await page.waitForTimeout(500);
