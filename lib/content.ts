@@ -681,10 +681,8 @@ const favoriteSlugs = [
 // /photos, the table view (see components/prints/PhotoTable.tsx).
 export const photoTable = {
   open: "Toss them on the table",
-  close: "Back to grid view",
+  close: "Go back to grid view",
   label: "Photos on a table",
-  loading: "Laying them out",
-  hint: { fine: "Brush past them, drag one to throw it, click one to see it big", touch: "Drag one to throw it, tap one to see it big" },
 };
 
 export const favorites: Photo[] = favoriteSlugs.map((s) => {

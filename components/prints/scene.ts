@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { COLS, ROWS, STEP, createWorld, flick, pick, raise, step, toss, type Table, type World } from "./paper";
+import { COLS, PRINT_W, ROWS, STEP, createWorld, drop, flick, pick, step, toss, type Table, type World } from "./paper";
 import type { Quad } from "@/lib/quad";
 
 // Draws the paper prints from paper.ts and feeds them the pointer. The physics
@@ -26,7 +26,6 @@ const PAPER = "#EFF0EE";
 const FOV = 24;
 const ELEVATION = THREE.MathUtils.degToRad(64);
 const HOLD_AT = 1.15; // how high a print is carried
-const DROP_FROM = 1.3; // how high a photo you were looking at is let go
 const VIVID = 0.16; // how much color the photos gain on the table
 const BORDER = 0.05; // of a print's width
 const SMOOTH = 3; // drawn points between two physics points
@@ -130,13 +129,15 @@ const breathe = () =>
     else window.setTimeout(done, 16);
   });
 
-/** For the photo viewer: takes a print off the table and puts it back. `at` is the photo. */
+/** For the photo viewer: takes a print off the table and drops it back on. `at` is the photo. */
 export type PrintStand = {
   /** Take the print away. Returns where its photo was on screen. */
   lift: (at: number) => Quad | null;
-  /** Get it ready to fall back in. Returns where its photo should be when it's let go. */
-  above: (at: number) => Quad | null;
-  /** Put it back, from wherever it now is. */
+  /** Let it fall from where its photo is on screen. It lands flat near the middle of the table. */
+  drop: (at: number, from: DOMRect) => boolean;
+  /** Where its photo is on screen now. */
+  where: (at: number) => Quad | null;
+  /** Put it back where it was. */
   release: (at: number) => void;
 };
 export type PrintScene = PrintStand & { run: (on: boolean) => void; dispose: () => void };
@@ -536,12 +537,40 @@ export async function createScene({ prints, box, canvas, bleed, spread, fine, on
       renderer.render(scene, camera);
       return quad;
     },
-    above(at) {
+    drop(at, from) {
       const i = find(at);
-      if (i < 0 || !sheets[i].away) return null;
-      raise(world, i, DROP_FROM);
+      if (i < 0 || !sheets[i].away || from.width < 2) return false;
+      // Facing the camera, as far from it as makes the print as big as the photo on screen.
+      const r = box.getBoundingClientRect();
+      const slope = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+      const away = (r.height * PRINT_W * (1 - 2 * BORDER)) / (2 * slope * from.width);
+      const x = ((from.left + from.width / 2 - r.left) / r.width) * 2 - 1;
+      const y = 1 - ((from.top + from.height / 2 - r.top) / r.height) * 2;
+      const right = new THREE.Vector3(), up = new THREE.Vector3(), back = new THREE.Vector3();
+      camera.matrixWorld.extractBasis(right, up, back);
+      const mid = camera.position
+        .clone()
+        .addScaledVector(back, -away)
+        .addScaledVector(right, x * away * slope * camera.aspect)
+        .addScaledVector(up, y * away * slope);
+      const stray = (most: number) => (Math.random() * 2 - 1) * most;
+      drop(
+        world,
+        i,
+        mid,
+        right.multiplyScalar(PRINT_W / 2),
+        up.multiplyScalar(-world.sheets[i].h / 2),
+        { x: stray(Math.min(1.6, table.halfW * 0.35)), z: stray(table.halfD * 0.2) },
+        stray(0.7),
+      );
       sheets[i].last.set(world.sheets[i].p);
-      return photoOnScreen(i);
+      sheets[i].away = sheets[i].drawn = false;
+      made.run(true);
+      return true;
+    },
+    where(at) {
+      const i = find(at);
+      return i < 0 ? null : photoOnScreen(i);
     },
     release(at) {
       const m = sheets[find(at)];

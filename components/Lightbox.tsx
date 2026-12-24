@@ -9,7 +9,7 @@ import { between, onto, quadOf, type Quad } from "@/lib/quad";
 type Props = {
   photos: Photo[];
   index: number | null;
-  /** The 3D table, while it's up: photos rise off it and fall back onto it. */
+  /** The 3D table, while it's up: photos rise off it and drop back onto it. */
   stand?: MutableRefObject<PrintStand | null>;
   /** Going true closes the viewer the same way its own Close does. */
   closing?: boolean;
@@ -28,6 +28,7 @@ type Props = {
 
 const OPEN_MS = 560;
 const CLOSE_MS = 460;
+const DROP_MS = 300; // the dark lifting as a photo falls back to the table
 const SLIDE_MS = 480;
 const MORPH = "cubic-bezier(0.32, 0.72, 0, 1)"; // long, soft landing for flights
 const OUT = "cubic-bezier(0.23, 1, 0.32, 1)"; // strong ease-out for entrances
@@ -100,17 +101,17 @@ function printOf(src: string, w: number, h: number) {
     g.style.transform = onto(between(from, to, t), w, h);
     paper.style.opacity = String(border);
   };
-  const carry = (from: Quad, to: Quad, ms: number, landing: boolean) => {
+  const carry = (from: Quad, to: Quad, ms: number) => {
     // The browser keeps the time and the easing; each frame only asks how far along it is.
     const clock = g.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms, easing: MORPH, fill: "forwards" });
     let raf = 0;
     const tick = () => {
       const t = clock.effect?.getComputedTiming().progress ?? 1;
-      put(from, to, t, landing ? t : 1 - t);
-      if (g.isConnected && clock.playState === "running") raf = requestAnimationFrame(tick);
+      put(from, to, t, 1 - t);
+      if (g.isConnected && clock.playState !== "finished") raf = requestAnimationFrame(tick);
     };
     tick();
-    return clock.finished.finally(() => cancelAnimationFrame(raf)).then(() => put(from, to, 1, landing ? 1 : 0));
+    return clock.finished.finally(() => cancelAnimationFrame(raf)).then(() => put(from, to, 1, 0));
   };
   return { g, img, put, carry };
 }
@@ -158,7 +159,8 @@ export default function Lightbox({ photos, index, stand, closing: told = false, 
     const pad = getComputedStyle(box);
     const w = b.width - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
     const [pw, ph] = [Number(img.getAttribute("width")), Number(img.getAttribute("height"))];
-    const s = Math.min(w / pw, b.height / ph);
+    // Never wider than the size it asks for, the same as once it has loaded.
+    const s = Math.min(w / pw, b.height / ph, (parseFloat(img.sizes) || Infinity) / pw);
     return new DOMRect(b.left + (b.width - pw * s) / 2, b.top + (b.height - ph * s) / 2, pw * s, ph * s);
   };
   // Settle any flight still in the air: the real photo takes over.
@@ -211,7 +213,7 @@ export default function Lightbox({ photos, index, stand, closing: told = false, 
         if (from) {
           print.put(from, quadOf(home), 0, 1);
           print.g.style.visibility = "";
-          await print.carry(from, quadOf(home), OPEN_MS + 60, false);
+          await print.carry(from, quadOf(home), OPEN_MS + 60);
           await Promise.race([img.decode().catch(() => undefined), wait(700)]);
         }
         if (!print.g.isConnected) return;
@@ -410,15 +412,25 @@ export default function Lightbox({ photos, index, stand, closing: told = false, 
     const v = veil.current;
     v?.animate([{ opacity: v.style.opacity || 1 }, { opacity: 0 }], { duration: CLOSE_MS, easing: OUT, fill: "forwards" });
     parts().forEach((p) => p.animate([{ opacity: p.style.opacity || 1 }, { opacity: 0 }], { duration: 160, easing: "ease-out", fill: "forwards" }));
-    const spot = lifted.current === null ? null : stand?.current?.above(lifted.current);
-    if (spot) {
-      // Down to just above its place on the table, then let go.
+    const table = stand?.current;
+    const at = lifted.current;
+    if (table && at !== null && table.drop(at, from)) {
+      // Let go: the print falls from right here. A copy rides on it above the dark until that's gone.
       const print = printOf(img.currentSrc || img.src, from.width, from.height);
-      print.put(quadOf(from), spot, 0, 0);
       dlg.appendChild(print.g);
       img.style.opacity = "0";
-      print.carry(quadOf(from), spot, CLOSE_MS, true).then(finish, finish);
-      window.setTimeout(finish, CLOSE_MS + 400);
+      v?.animate([{ opacity: v.style.opacity || 1 }, { opacity: 0 }], { duration: DROP_MS, easing: "ease-out", fill: "forwards" });
+      const start = performance.now();
+      const ride = () => {
+        if (finished) return;
+        const t = (performance.now() - start) / DROP_MS;
+        const spot = table.where(at);
+        if (t >= 1 || !spot) return finish();
+        print.put(spot, spot, 0, Math.min(1, t * 1.6));
+        requestAnimationFrame(ride);
+      };
+      ride();
+      window.setTimeout(finish, DROP_MS + 400);
       return;
     }
     const g = ghostOf(img, from);
