@@ -207,7 +207,7 @@ test("robots.txt welcomes search engines and turns AI bots and scrapers away", a
   const res = await request.get("/robots.txt");
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("text/plain");
-  const groups = (await res.text()).split(/\n\s*\n/);
+  const groups = (await res.text()).replace(/\r/g, "").split(/\n\s*\n/);
   expect(groups.find((g) => /^User-agent: \*$/m.test(g))).toMatch(/^Allow: \/$/m);
   for (const bot of ["GPTBot", "ClaudeBot", "Google-Extended", "CCBot", "PerplexityBot", "Bytespider", "Diffbot"]) {
     expect(groups.find((g) => g.includes(`User-agent: ${bot}\n`)), bot).toMatch(/^Disallow: \/$/m);
