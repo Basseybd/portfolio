@@ -11,15 +11,31 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "The short version",
     body: [
-      "Santal ranks the perfumes you have tried by asking which of two you like better. Your list lives on your phone. There are no accounts yet, so there is nothing to sign in to and we hold no copy of your list. There are no ads, no trackers and no analytics, and we never sell your data.",
+      "Santal ranks the perfumes you have tried by asking which of two you like better. Your list lives on your phone, and in your account if you choose to make one. There are no ads, no trackers and no analytics, and we never sell your data.",
     ],
   },
   {
-    title: "What stays on your phone",
+    title: "Without an account",
     body: [
-      "Everything you add: your list and scores, your answers to each comparison, the days you wore something, your hot takes, the perfumes you want to try, any perfume or notes you typed in yourself, the friends you saved and your settings.",
+      "Everything you add stays on your phone: your list and scores, your answers to each comparison, the days you wore something, your hot takes, the perfumes you want to try, any perfume or notes you typed in yourself, the friends you saved and your settings. We cannot see any of it.",
       "You start as a guest with a made-up name, which you can change. That name is kept on the phone too.",
       "If you turn on the reminder to log what you are wearing, it is a local alert set by the phone. It is not sent through our servers.",
+    ],
+  },
+  {
+    title: "If you make an account",
+    body: [
+      "Signing in is up to you. You can use Apple, Google, or a one-time code sent to your email. From Apple we get your name, if you share it, and your email or the private one Apple makes for you. From Google we get your name, your email and the address of your profile picture, which we do not use. We never see your password.",
+      "With an account we keep that, plus your ranked list and what you wrote about each perfume, the days you wore something and the compliments you counted, your wear settings, the perfumes you saved and the ones you gatekeep. That is how they follow you to a new phone. When you rank a perfume you typed in yourself, its brand and name go with your list. Friends you save from a link, your own notes and your other settings stay on the phone.",
+      "Accounts are stored with Neon, our database provider, on servers in the United States. While you are signed in, Neon also keeps the network address and the kind of device you signed in from, which helps keep accounts safe. Through the app, only you can read what is in your account, apart from what you share with friends.",
+    ],
+  },
+  {
+    title: "Friends",
+    body: [
+      "Adding friends by username is up to you and needs an account. If you pick a username, we keep it with your name and a copy of your ranking for friends to see: the perfumes, their scores and your name. Perfumes you gatekeep are not named in it.",
+      "Anyone signed in who types your exact username can see your username and name. Only friends you accept see your list. Your email finds you only if you turn that on in Settings, and it is never shown.",
+      "We also keep your friend requests and friends, who you blocked, any report you send, and when you looked someone up or changed your username, to stop guessing. Those times are cleared once they are over an hour old, the next time anyone does either. A username you give up is kept for you for 30 days. A report keeps the username and name of the person it is about, and is deleted if either of you deletes your account.",
     ],
   },
   {
@@ -27,6 +43,7 @@ const sections: { title: string; body: string[] }[] = [
     body: [
       "Sharing is always your choice. A share card is a picture made on your phone. It goes wherever you send it from the share sheet.",
       "A taste link carries your ranking and the name you chose, written into the link itself. Anyone who has the link can see them, and a link cannot be called back once it is sent. When someone opens it in a browser, that request reaches our web host like any other web address.",
+      "A perfume you gatekeep is not named in a link or a card. A link still carries its place and score, and its main scent families if you allow it.",
       "An export is a file with your Santal data in it. You choose where to save it.",
     ],
   },
@@ -43,12 +60,6 @@ const sections: { title: string; body: string[] }[] = [
     ],
   },
   {
-    title: "When accounts open",
-    body: [
-      "Accounts are planned so your list can follow you to a new phone. This page will say what an account stores, and who stores it, before they open.",
-    ],
-  },
-  {
     title: "What we never do",
     body: [
       "We do not sell or rent your data, share it with advertisers, hand your list to brands or shops, or use it to track you across apps. We do not collect contacts, location or photos.",
@@ -57,7 +68,9 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Deleting your data",
     body: [
-      "Deleting the app removes your list, wears and hot takes from the phone. If you used Santal in a browser, clear that site's data in your browser settings. There is no copy on our side to delete. To leave the beta, choose Stop Testing in TestFlight, or email us and we will remove your invite.",
+      "Deleting the app removes your list, wears and hot takes from the phone. If you used Santal in a browser, clear that site's data in your browser settings. Without an account there is no copy on our side to delete.",
+      "With an account, Delete account in Settings removes your account and everything tied to it right away. Signing out only leaves that device. If you used Apple or Google, you can also remove Santal from the list of apps in your Apple or Google account.",
+      "To leave the beta, choose Stop Testing in TestFlight, or email us and we will remove your invite.",
     ],
   },
   {
@@ -85,7 +98,7 @@ export default function SantalPrivacyPage() {
         >
           Privacy policy
         </h1>
-        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 23, 2026</p>
+        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 25, 2026</p>
         {sections.map((s) => (
           <div key={s.title} className="mt-12">
             <h2 className="font-display text-[1.45rem] font-medium leading-snug">{s.title}</h2>
