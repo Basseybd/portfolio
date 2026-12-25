@@ -124,7 +124,8 @@ test.describe("shared plans", () => {
 
 test("the Scuff privacy page says what leaves the phone", async ({ page }, info) => {
   await page.goto("/scuff/privacy", { waitUntil: "networkidle" });
-  await expect(page.getByText("Last updated December 15, 2026")).toBeVisible();
+  await expect(page.getByText("Last updated December 25, 2026")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "If you add friends" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "If you share a link" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "If you send something to the Scuff bank" })).toBeVisible();
   await expect(page.getByText("nothing is sent anywhere")).toHaveCount(0);

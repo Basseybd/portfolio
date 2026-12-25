@@ -11,7 +11,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "The short version",
     body: [
-      "Scuff is a training log. Your workouts live on your phone. Nothing leaves it unless you sign in to back up, share a link, or send something to the Scuff bank. Each of those is your choice, and you can use Scuff as a guest and do none of them. There are no ads, no tracking, no analytics and no crash reporting.",
+      "Scuff is a training log. Your workouts live on your phone. Nothing leaves it unless you sign in to back up, add friends, share a link, or send something to the Scuff bank. Each of those is your choice, and you can use Scuff as a guest and do none of them. There are no ads, no tracking, no analytics and no crash reporting.",
     ],
   },
   {
@@ -27,6 +27,15 @@ const sections: { title: string; body: string[] }[] = [
     body: [
       "Signing in is optional. If you sign in with Apple or Google, we receive your name and email address from them so we can show who is signed in.",
       "While signed in, Scuff backs up your training log (not your Health data) so you can restore it on another phone. The backup is stored with Supabase, our database provider, in a row only your account can read.",
+    ],
+  },
+  {
+    title: "If you add friends",
+    body: [
+      "Adding friends needs an account and a username you pick. We store the username, a name if you type one, and which figure you use. People find you by your exact username. They can find you by your email address only if you turn that on, and it is off at first. Your email address is never shown to anyone.",
+      "Friends you accepted see how many workouts you did this week, and the name and day of the last one. They see your PRs and working weights only if you turn that on, and it is off at first. They never see your notes, bodyweight or Health data. Someone who finds you or asks to be your friend sees your username, name and figure, and nothing about your training.",
+      "A phone number you type is handed to Messages on your phone to text an invite. We never receive it, and Scuff does not read your contacts.",
+      "You can remove, block or report anyone, and they are not told. We keep who sent a report so that one person counts once, and delete it when the report is closed. Leave friends, on your page in Friends, removes your username, what friends see and every friend right away. Blocks and open reports stay until you delete your account, so leaving and coming back does not get around them.",
     ],
   },
   {
@@ -52,7 +61,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Limits on abuse",
     body: [
-      "To stop a flood of submissions, reports or links, we count them per day. The count is kept as a scrambled form of the network address the request came from, or of the account when you share a link while signed in. It is held in a separate table, it is not attached to anything you sent, and it is cleared when the first request of the next day comes in.",
+      "To stop a flood of submissions, reports, links or friend searches, we count them per day. The count is kept as a scrambled form of the network address the request came from, or of the account when you share a link while signed in or use Friends. It is held in a separate table, it is not attached to anything you sent, and it is cleared when the first request of the next day comes in.",
     ],
   },
   {
@@ -64,13 +73,13 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "What we never do",
     body: [
-      "We do not sell your data, share it with advertisers, use it to track you across apps, or look at your training log. We do not collect contacts, location, photos or device identifiers.",
+      "We do not sell your data, share it with advertisers, or use it to track you across apps. We do not look at your training log. We do not collect contacts, location, photos or device identifiers.",
     ],
   },
   {
     title: "Deleting your data",
     body: [
-      "Settings, Delete account removes your account, your backup and the links you made while signed in from our servers right away. The log on your phone stays until you remove it.",
+      "Settings, Delete account removes your account, your backup, your username and friends, and the links you made while signed in from our servers right away. The log on your phone stays until you remove it.",
       "Settings, Shared links stops any link you made. Do that before you delete all data or the app: the key that stops a link is kept on your phone and is not in your backup. If it is gone, email us the link and we will take it down. Settings, Delete all data erases everything Scuff stored on the phone. Deleting the app does the same.",
     ],
   },
@@ -93,7 +102,7 @@ export default function ScuffPrivacyPage() {
         >
           Privacy policy
         </h1>
-        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 15, 2026</p>
+        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 25, 2026</p>
         {sections.map((s) => (
           <div key={s.title} className="mt-12">
             <h2 className="font-display text-[1.45rem] font-medium leading-snug">{s.title}</h2>
