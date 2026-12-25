@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from "react";
 import CutIn from "@/components/CutIn";
+import type { PrintStand } from "@/components/prints/PrintsScene";
 import { photoSrc, photoSrcSet, type Photo } from "@/lib/content";
+import { between, onto, quadOf, type Quad } from "@/lib/quad";
 
 type Props = {
   photos: Photo[];
   index: number | null;
+  /** The 3D table, while it's up: photos rise off it and drop back onto it. */
+  stand?: MutableRefObject<PrintStand | null>;
+  /** Going true closes the viewer the same way its own Close does. */
+  closing?: boolean;
   onClose: () => void;
   onIndex: (i: number) => void;
 };
@@ -22,6 +28,7 @@ type Props = {
 
 const OPEN_MS = 560;
 const CLOSE_MS = 460;
+const DROP_MS = 300; // the dark lifting as a photo falls back to the table
 const SLIDE_MS = 480;
 const MORPH = "cubic-bezier(0.32, 0.72, 0, 1)"; // long, soft landing for flights
 const OUT = "cubic-bezier(0.23, 1, 0.32, 1)"; // strong ease-out for entrances
@@ -76,7 +83,40 @@ function fly(from: DOMRect, to: DOMRect) {
   return `translate3d(${to.left - from.left}px, ${dy}px, 0) scale(${s})`;
 }
 
-export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
+// A copy of a photo as a print, white border and all, carried between a spot on the 3D
+// table and the photo's place in the viewer. The border fades as it nears the viewer.
+function printOf(src: string, w: number, h: number) {
+  const g = document.createElement("div");
+  g.dataset.lbGhost = "";
+  g.setAttribute("aria-hidden", "true");
+  Object.assign(g.style, { position: "fixed", left: "0", top: "0", width: `${w}px`, height: `${h}px`, transformOrigin: "0 0", pointerEvents: "none", zIndex: "5", willChange: "transform" });
+  const paper = document.createElement("div");
+  Object.assign(paper.style, { position: "absolute", inset: `${-w / 18}px`, background: "#EFF0EE" });
+  const img = document.createElement("img");
+  img.src = src;
+  img.alt = "";
+  Object.assign(img.style, { position: "absolute", inset: "0", width: "100%", height: "100%", maxWidth: "none", objectFit: "cover" });
+  g.append(paper, img);
+  const put = (from: Quad, to: Quad, t: number, border: number) => {
+    g.style.transform = onto(between(from, to, t), w, h);
+    paper.style.opacity = String(border);
+  };
+  const carry = (from: Quad, to: Quad, ms: number) => {
+    // The browser keeps the time and the easing; each frame only asks how far along it is.
+    const clock = g.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms, easing: MORPH, fill: "forwards" });
+    let raf = 0;
+    const tick = () => {
+      const t = clock.effect?.getComputedTiming().progress ?? 1;
+      put(from, to, t, 1 - t);
+      if (g.isConnected && clock.playState !== "finished") raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return clock.finished.finally(() => cancelAnimationFrame(raf)).then(() => put(from, to, 1, 0));
+  };
+  return { g, img, put, carry };
+}
+
+export default function Lightbox({ photos, index, stand, closing: told = false, onClose, onIndex }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const veil = useRef<HTMLDivElement>(null);
   const shot = useRef<HTMLImageElement>(null);
@@ -100,12 +140,28 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
   const slug = current?.slug;
   const slugRef = useRef(slug);
   slugRef.current = slug;
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  const lifted = useRef<number | null>(null); // the print that's off the table
   const open = index !== null;
 
   const parts = () => Array.from(ref.current?.querySelectorAll<HTMLElement>("[data-lb-ui]") ?? []);
   const showThumb = () => {
     if (hidden.current) hidden.current.style.visibility = "";
     hidden.current = null;
+  };
+  // Where the photo goes in the viewer. Before it loads it has no size, so work it out.
+  const place = (img: HTMLImageElement): DOMRect => {
+    const r = img.getBoundingClientRect();
+    const box = stage.current;
+    if ((r.width > 2 && r.height > 2) || !box) return r;
+    const b = box.getBoundingClientRect();
+    const pad = getComputedStyle(box);
+    const w = b.width - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+    const [pw, ph] = [Number(img.getAttribute("width")), Number(img.getAttribute("height"))];
+    // Never wider than the size it asks for, the same as once it has loaded.
+    const s = Math.min(w / pw, b.height / ph, (parseFloat(img.sizes) || Infinity) / pw);
+    return new DOMRect(b.left + (b.width - pw * s) / 2, b.top + (b.height - ph * s) / 2, pw * s, ph * s);
   };
   // Settle any flight still in the air: the real photo takes over.
   const land = () => {
@@ -141,6 +197,32 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       }),
     );
     if (!img) return;
+    const at = indexRef.current;
+    const table = stand?.current;
+    if (table && at !== null) {
+      // Off the table: a copy takes the print's place, then rises to fill the screen.
+      const home = place(img);
+      const print = printOf(photoSrc(photos[at].slug, 640), home.width, home.height);
+      img.style.opacity = "0";
+      print.g.style.visibility = "hidden";
+      dlg.appendChild(print.g);
+      void Promise.race([print.img.decode().catch(() => undefined), wait(200)]).then(async () => {
+        if (!print.g.isConnected) return; // closed already
+        const from = table.lift(at);
+        lifted.current = at;
+        if (from) {
+          print.put(from, quadOf(home), 0, 1);
+          print.g.style.visibility = "";
+          await print.carry(from, quadOf(home), OPEN_MS + 60);
+          await Promise.race([img.decode().catch(() => undefined), wait(700)]);
+        }
+        if (!print.g.isConnected) return;
+        img.style.opacity = "";
+        await print.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-out", fill: "forwards" }).finished;
+        print.g.remove();
+      }).catch(() => print.g.remove());
+      return;
+    }
     const thumb = slugRef.current ? visibleThumb(slugRef.current, dlg) : null;
     if (!thumb) {
       img.animate(
@@ -158,7 +240,7 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     thumb.style.visibility = "hidden";
     hidden.current = thumb;
     img.style.opacity = "0";
-    g.animate([{ transform: "none" }, { transform: fly(from, img.getBoundingClientRect()) }], {
+    g.animate([{ transform: "none" }, { transform: fly(from, place(img)) }], {
       duration: OPEN_MS,
       easing: MORPH,
       fill: "forwards",
@@ -172,7 +254,18 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
         g.remove();
       })
       .catch(() => g.remove());
+    // Runs once per opening. Which photo and which table are read as they are then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // Next and Previous on the table: the last photo's print goes back and this one's is taken.
+  useEffect(() => {
+    const table = stand?.current;
+    if (!table || index === null || lifted.current === null || lifted.current === index) return;
+    table.release(lifted.current);
+    table.lift(index);
+    lifted.current = index;
+  }, [index, stand]);
 
   useEffect(() => {
     const dlg = ref.current;
@@ -308,6 +401,8 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
       [img, veil.current, ...parts()].forEach((el) => el?.removeAttribute("style"));
       resetZoom();
       showThumb();
+      if (lifted.current !== null) stand?.current?.release(lifted.current);
+      lifted.current = null;
       dlg.close();
     };
     if (reduce.current || !img) return finish();
@@ -317,6 +412,27 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     const v = veil.current;
     v?.animate([{ opacity: v.style.opacity || 1 }, { opacity: 0 }], { duration: CLOSE_MS, easing: OUT, fill: "forwards" });
     parts().forEach((p) => p.animate([{ opacity: p.style.opacity || 1 }, { opacity: 0 }], { duration: 160, easing: "ease-out", fill: "forwards" }));
+    const table = stand?.current;
+    const at = lifted.current;
+    if (table && at !== null && table.drop(at, from)) {
+      // Let go: the print falls from right here. A copy rides on it above the dark until that's gone.
+      const print = printOf(img.currentSrc || img.src, from.width, from.height);
+      dlg.appendChild(print.g);
+      img.style.opacity = "0";
+      v?.animate([{ opacity: v.style.opacity || 1 }, { opacity: 0 }], { duration: DROP_MS, easing: "ease-out", fill: "forwards" });
+      const start = performance.now();
+      const ride = () => {
+        if (finished) return;
+        const t = (performance.now() - start) / DROP_MS;
+        const spot = table.where(at);
+        if (t >= 1 || !spot) return finish();
+        print.put(spot, spot, 0, Math.min(1, t * 1.6));
+        requestAnimationFrame(ride);
+      };
+      ride();
+      window.setTimeout(finish, DROP_MS + 400);
+      return;
+    }
     const g = ghostOf(img, from);
     dlg.appendChild(g);
     img.style.opacity = "0";
@@ -344,6 +460,12 @@ export default function Lightbox({ photos, index, onClose, onIndex }: Props) {
     // A hidden tab never runs the flight; close anyway.
     window.setTimeout(finish, CLOSE_MS + 400);
   };
+
+  useEffect(() => {
+    if (told) close();
+    // `close` reads everything it needs from refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [told]);
 
   // Next and Previous: the photo slides off the way you're going and the next
   // one comes in from the other side, softened by a little blur.

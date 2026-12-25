@@ -30,6 +30,9 @@ const GRIP = 0.3; // friction with the table and between prints
 const DRAG_UNDER = 0.22; // how much a sliding print pulls the one below
 const BOUNCE = 0.16;
 const RIGHTING = 13; // nudges an airborne print face up
+const LOOSE = 0.6; // holds a falling print together, loose enough to flutter and tip
+const SKIP = 2.6; // the most a landing print hops
+const STEER = 9; // how firmly it heads for its spot
 const MAX_SPEED = 26;
 const REST_SPEED = 0.16;
 const REST_TIME = 0.3;
@@ -39,6 +42,8 @@ const PUSH = 5; // how hard it shoves along the table
 const LIFT = 34; // how much it ruffles edges up
 
 export type Table = { halfW: number; halfD: number };
+// A spot on the table. With a slope, it comes down to it in a straight line.
+type Aim = { x: number; z: number; slope?: { x: number; z: number } };
 export type Launch = {
   at: number; // seconds after the start
   x: number;
@@ -51,7 +56,7 @@ export type Launch = {
   pitch: number;
   roll: number;
   spin: number;
-  tumble: number;
+  aim?: Aim;
 };
 
 type Links = { a: Int16Array; b: Int16Array; rest: Float64Array; k: Float64Array };
@@ -71,6 +76,9 @@ export type Sheet = {
   still: number; // seconds without moving
   calm: number; // seconds of only creeping
   thrown: boolean; // still in the opening toss, which always lands photo side up
+  aim: Aim | null; // where it's headed, until it touches down
+  aimed: boolean; // came in on one, so it lands softly
+  air: number; // how much air it catches, 1 for loose paper
   asleep: boolean;
   grounded: number; // how many points touch something
   // Where it is, for finding what lies under a point.
@@ -146,6 +154,9 @@ export function createWorld(ratios: number[], table: Table, launches: Launch[]):
       still: 0,
       calm: 0,
       thrown: true,
+      aim: launches[i].aim ?? null,
+      aimed: !!launches[i].aim,
+      air: 1,
       asleep: false,
       grounded: 0,
       cx: 0,
@@ -190,9 +201,9 @@ function release(s: Sheet) {
       s.p[i] = l.x + x;
       s.p[i + 1] = l.y + y2;
       s.p[i + 2] = l.z + z;
-      // Spin turns it like a thrown card; tumble tips it nose up.
+      // Spin turns it like a thrown card.
       s.v[i] = l.vx + l.spin * z;
-      s.v[i + 1] = l.vy + l.tumble * z0;
+      s.v[i + 1] = l.vy;
       s.v[i + 2] = l.vz - l.spin * x;
     }
   }
@@ -311,7 +322,21 @@ function forces(w: World, s: Sheet, held: boolean) {
     }
   }
 
-  const right = s.thrown ? RIGHTING * 2.2 : RIGHTING;
+  // The opening throw, and a photo dropped from the viewer: loose in the air, but on its way somewhere.
+  const steady = s.thrown && !held && !s.grounded ? LOOSE * H : 0;
+  let gx = 0, gz = 0;
+  if (s.grounded) s.aim = null;
+  else if (s.aim?.slope && !held) {
+    const { x, z, slope } = s.aim;
+    gx = (my * slope.x + (x + slope.x * cy - s.cx) * 8 - mx) * STEER * 5 * H;
+    gz = (my * slope.z + (z + slope.z * cy - s.cz) * 8 - mz) * STEER * 5 * H;
+  } else if (s.aim && !held) {
+    const left = Math.max(0.1, (my + Math.sqrt(my * my + 2 * GRAVITY * Math.max(0, cy))) / GRAVITY);
+    gx = ((s.aim.x - s.cx) / left - mx) * STEER * H;
+    gz = ((s.aim.z - s.cz) / left - mz) * STEER * H;
+  }
+
+  const right = s.thrown ? RIGHTING * 1.3 : RIGHTING;
 
   const { hand, table } = w;
   const handSpeed = hand.on ? Math.hypot(hand.vx, hand.vz) : 0;
@@ -322,6 +347,13 @@ function forces(w: World, s: Sheet, held: boolean) {
   const edge = !held && s.launch.at + 0.7 < w.time;
 
   for (let i = 0; i < N * 3; i += 3) {
+    if (steady) {
+      v[i] += (mx - v[i]) * steady * 0.4;
+      v[i + 1] += (my - v[i + 1]) * steady;
+      v[i + 2] += (mz - v[i + 2]) * steady * 0.4;
+    }
+    v[i] += gx;
+    v[i + 2] += gz;
     v[i + 1] -= GRAVITY * H;
 
     const rx = p[i] - s.cx, ry = p[i + 1] - cy, rz = p[i + 2] - s.cz;
@@ -329,7 +361,7 @@ function forces(w: World, s: Sheet, held: boolean) {
     const vn = v[i] * nx + v[i + 1] * ny + v[i + 2] * nz;
     // More air on the side that's going first.
     const lead = speed > 0.5 ? (rx * mx + ry * my + rz * mz) / (speed * s.h * 0.5) : 0;
-    const c = AIR * Math.max(0.2, 1 + AIR_LEAD * lead) * Math.abs(vn) * H;
+    const c = AIR * s.air * Math.max(0.2, 1 + AIR_LEAD * lead) * Math.abs(vn) * H;
     const dn = -vn * (c / (1 + c));
     const skin = SKIN * H;
     v[i] += dn * nx - (v[i] - vn * nx) * skin;
@@ -427,6 +459,8 @@ function touch(under: Sheet[], s: Sheet) {
     let on: Sheet | null = null;
     let hi = 0, hx = 0, hz = 0;
     for (const u of under) {
+      // Thrown together, they fly as a loose stack and only meet on the table.
+      if (s.thrown && u.thrown && !u.grounded) continue;
       if (!heightAt(u, p[i], p[i + 2])) continue;
       const y = hit.y + THICK;
       if (y > floor && p[i + 1] > hit.y - RIDE) {
@@ -469,6 +503,13 @@ function touch(under: Sheet[], s: Sheet) {
     }
   }
 }
+
+/** Above 0 when the photo side is up. */
+const facing = (s: Sheet) => {
+  let up = 0;
+  for (let i = 1; i < N * 3; i += 3) up += s.n[i];
+  return up / N;
+};
 
 /** One 60th of a second. Returns whether anything is still moving. */
 export function step(w: World) {
@@ -513,6 +554,8 @@ export function step(w: World) {
         s.v[j] = (s.p[j] - s.q[j]) / H;
         // A quick slap on the table springs back a touch.
         if (j % 3 === 1 && before < -2.5 && s.v[j] > before * 0.5) s.v[j] = Math.max(s.v[j], -before * BOUNCE);
+        // Landing in a crowd can knock it about, but not kick it back up.
+        if (s.aimed && s.grounded && j % 3 === 1 && s.v[j] > SKIP) s.v[j] = SKIP;
       }
       measure(s);
     }
@@ -530,6 +573,17 @@ export function step(w: World) {
         for (let j = 0; j < N * 3; j++) s.v[j] *= 0.72;
       } else s.calm = 0;
     }
+    // A print from the opening toss that came down on its face hops up and turns over.
+    if (s.thrown && s !== held && s.calm > 0.1 && facing(s) < 0) {
+      toTop(w, s);
+      s.aimed = false;
+      s.calm = 0;
+      w.quiet = 0;
+      for (let j = 0; j < N * 3; j += 3) {
+        const across = ((s.p[j] - s.cx) * s.ux + (s.p[j + 2] - s.cz) * s.uz) / s.w;
+        s.v[j + 1] = 10 + across * 7;
+      }
+    }
     let fastest = 0;
     for (let j = 0; j < N * 3; j += 3) fastest = Math.max(fastest, s.v[j] ** 2 + s.v[j + 1] ** 2 + s.v[j + 2] ** 2);
     const moving = s === held || !s.grounded || fastest > REST_SPEED ** 2;
@@ -540,7 +594,8 @@ export function step(w: World) {
     } else s.still += STEP;
     if (s.still > REST_TIME || s.calm > 1.2) {
       s.asleep = true;
-      s.thrown = false;
+      s.thrown = s.aimed = false;
+      s.air = 1;
       s.v.fill(0);
     } else busy = true;
   }
@@ -552,6 +607,9 @@ export function pick(w: World, index: number, x: number, z: number, lift: number
   const s = w.sheets[index];
   for (const o of w.sheets) if (o.live && overlaps(o, s, 0.1)) wake(o);
   toTop(w, s);
+  s.thrown = s.aimed = false;
+  s.aim = null;
+  s.air = 1;
   w.quiet = 0;
   const weight = new Float64Array(N);
   const ox = new Float64Array(N);
@@ -568,11 +626,49 @@ export function pick(w: World, index: number, x: number, z: number, lift: number
   w.pinch = { sheet: index, x, y: lift, z, weight, ox, oz };
 }
 
+type V3 = { x: number; y: number; z: number };
+
+/**
+ * Let a print go in the air, flat, photo side up and on top of the rest. `across` and `down`
+ * run from its middle to its right and bottom edges. Its middle heads straight for `aim`, so to
+ * someone looking from where it started it just gets smaller. `tip` sends one side down first,
+ * which sets it rocking on the way.
+ */
+export function drop(w: World, index: number, mid: V3, across: V3, down: V3, aim: Aim, spin: number, tip = { across: 0, down: 0 }) {
+  const s = w.sheets[index];
+  toTop(w, s);
+  wake(s);
+  w.quiet = 0;
+  s.thrown = true;
+  s.air = 0.55;
+  const slope = { x: (mid.x - aim.x) / mid.y, z: (mid.z - aim.z) / mid.y };
+  s.aim = { ...aim, slope };
+  s.aimed = true;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const i = at(c, r) * 3;
+      const a = (c / (COLS - 1)) * 2 - 1, d = (r / (ROWS - 1)) * 2 - 1;
+      s.p[i] = mid.x + across.x * a + down.x * d;
+      s.p[i + 1] = mid.y + across.y * a + down.y * d;
+      s.p[i + 2] = mid.z + across.z * a + down.z * d;
+      s.v[i] = -mid.y * 0.3 * slope.x + spin * (s.p[i + 2] - mid.z);
+      s.v[i + 1] = -mid.y * 0.3 + tip.across * a + tip.down * d;
+      s.v[i + 2] = -mid.y * 0.3 * slope.z - spin * (s.p[i] - mid.x);
+    }
+  }
+  s.q.set(s.p);
+  s.grounded = 0;
+  measure(s);
+}
+
 /** Pop a print up off the table from where it was tapped. */
 export function flick(w: World, index: number, x: number, z: number) {
   const s = w.sheets[index];
   for (const o of w.sheets) if (o.live && overlaps(o, s, 0.1)) wake(o);
   toTop(w, s);
+  s.thrown = s.aimed = false;
+  s.aim = null;
+  s.air = 1;
   w.quiet = 0;
   const dx = x - s.cx, dz = z - s.cz;
   for (let i = 0; i < N * 3; i += 3) {
@@ -590,8 +686,8 @@ const seeded = (i: number, k: number) => {
 };
 
 /**
- * How each print arrives. Most are tossed in from the near side, low and easy,
- * the way you'd deal photos to a friend across the table; a few are let go from
+ * How each print arrives. A full table is one easy throw: the whole stack leaves the hand
+ * together from the near side, fans out low and settles. A small pile is let go from just
  * above. Print 0 comes last and lands on top.
  */
 export function toss(n: number, table: Table): Launch[] {
@@ -615,42 +711,39 @@ export function toss(n: number, table: Table): Launch[] {
     const turn = n - 1 - i; // when it's thrown
     const spot = spots[turn];
     const r = (k: number) => seeded(i, k) - 0.5;
-    const when = 0.1 + turn * 0.115 + r(4) * 0.05;
-    const yaw = r(5) * 1.1;
-    if (n <= 4 || turn % 5 === 3) {
+    if (n <= 4) {
       return {
-        at: n <= 4 ? 0.1 + turn * 0.28 : when,
-        x: n <= 4 ? spot.x * 0.8 + 0.25 : spot.x + r(6) * 0.6,
+        at: 0.1 + turn * 0.28,
+        x: spot.x * 0.8 + 0.25,
         y: 4.2 + seeded(i, 7) * 1.2,
         z: spot.z + 0.5,
-        vx: r(8) * (n <= 4 ? 0.6 : 1.5),
+        vx: r(8) * 0.6,
         vy: -0.5,
         vz: -0.6,
-        yaw,
+        yaw: r(5) * 1.1,
         pitch: 0.28 + r(9) * 0.5,
         roll: r(10) * 0.9,
         spin: r(11) * 2.4,
-        tumble: 0,
       };
     }
-    const x = spot.x * 0.4 + r(6) * 0.8;
-    const z = table.halfD + 2.4;
-    const y = 1.5 + seeded(i, 7) * 0.7;
-    const far = spot.z - z;
-    const t = 0.42 + Math.abs(far) * 0.028;
+    const x = spot.x * 0.3;
+    const z = table.halfD + 2.2;
+    const far = z - spot.z;
+    const lob = seeded(i, 6); // some skim in low, some go up high
+    const t = 0.6 + far * 0.035 + lob * 0.34;
     return {
-      at: when,
+      at: 0.05 + turn * 0.016 + seeded(i, 7) * 0.22,
       x,
-      y,
+      y: 1.4 + turn * 0.03,
       z,
-      vx: ((spot.x - x) / t) * 0.86,
-      vy: 3.4 + Math.abs(far) * 0.16,
-      vz: (far / t) * 0.86,
-      yaw: yaw - r(11) * 1.4,
-      pitch: 0.16 + seeded(i, 9) * 0.2,
-      roll: r(10) * 0.5,
-      spin: r(11) * 5,
-      tumble: -0.6 * seeded(i, 12),
+      vx: (spot.x - x) / t,
+      vy: 3.6 + far * 0.42 + lob * 6,
+      vz: -far / t,
+      yaw: r(5) * 2.4,
+      pitch: 0.12 + r(9) * 2,
+      roll: r(10) * 2.1,
+      spin: r(11) * 13,
+      aim: { x: spot.x + r(13) * 0.9, z: spot.z + 0.5 + r(14) * 0.7 }, // short of its spot, because it slides
     };
   });
 }

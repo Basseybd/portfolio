@@ -245,6 +245,9 @@ export type App = {
   demoCopy?: string;
   /** The icon on the app's own site, which is built from its GitHub. See app/app-icon. */
   icon?: string;
+  /** The picture the app publishes to show before its demo plays. See app/app-still. Without
+      one, the screens in public/apps are used. */
+  still?: string;
   /** The published privacy policy, when there is one on this site. */
   privacy?: string;
 };
@@ -288,6 +291,7 @@ export const apps: App[] = [
     body: "Same idea for fragrance, and your list turns into a cloud of the notes you like.",
     alt: "Your spray in Santal: a cloud of colored dust made from three ranked perfumes, with the list under it",
     demo: "https://santal-app.vercel.app/demo/santal.mp4",
+    still: "https://santal-app.vercel.app/demo/santal.jpg",
     demoCopy: "/apps/santal-demo.mp4",
     icon: "https://santal-app.vercel.app/apple-touch-icon.png",
     privacy: "/santal/privacy",
@@ -678,9 +682,8 @@ const favoriteSlugs = [
 // /photos, the table view (see components/prints/PhotoTable.tsx).
 export const photoTable = {
   open: "Toss them on the table",
-  close: "Back to the grid",
-  loading: "Laying them out",
-  hint: { fine: "Brush past them, grab one and throw it, double-click to see it big", touch: "Tap to flick one, drag to throw it, double-tap to see it big" },
+  close: "Go back to grid view",
+  label: "Photos on a table",
 };
 
 export const favorites: Photo[] = favoriteSlugs.map((s) => {

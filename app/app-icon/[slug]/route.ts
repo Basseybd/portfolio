@@ -1,9 +1,7 @@
 import { apps } from "@/lib/content";
+import { fromApp } from "@/lib/fromApp";
 
-// Each app's icon, straight from the app. An app's own site is built from its GitHub
-// main branch, so a new icon there shows up here within the hour with nothing to copy.
-// If the app has no open site, or it doesn't answer with a picture, the copy in
-// public/apps stands in.
+// Each app's icon.
 export const revalidate = 3600;
 export const dynamicParams = false;
 
@@ -15,16 +13,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const { slug } = await params;
   const app = apps.find((a) => a.slug === slug);
   if (!app) return new Response(null, { status: 404 });
-  if (app.icon) {
-    try {
-      const live = await fetch(app.icon, { redirect: "error", signal: AbortSignal.timeout(5000), next: { revalidate } });
-      if (live.ok && live.headers.get("content-type") === "image/png") {
-        const picture = await live.arrayBuffer();
-        if (picture.byteLength < 500_000) return new Response(picture, { headers: { "Content-Type": "image/png" } });
-      }
-    } catch {
-      // The copy below stands in.
-    }
-  }
-  return new Response(null, { status: 307, headers: { Location: `/apps/${slug}-icon.webp` } });
+  return fromApp(app.icon, "image/png", `/apps/${slug}-icon.webp`);
 }

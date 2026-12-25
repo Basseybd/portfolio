@@ -335,8 +335,8 @@ function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
       <div className="app-live">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={`/apps/${app.slug}-780.webp`}
-          srcSet={`/apps/${app.slug}-390.webp 390w, /apps/${app.slug}-780.webp 780w`}
+          src={app.still ? `/app-still/${app.slug}` : `/apps/${app.slug}-780.webp`}
+          srcSet={app.still ? undefined : `/apps/${app.slug}-390.webp 390w, /apps/${app.slug}-780.webp 780w`}
           sizes="(min-width: 768px) 340px, 290px"
           width={780}
           height={1688}

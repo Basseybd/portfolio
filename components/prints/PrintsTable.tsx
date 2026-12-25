@@ -9,6 +9,9 @@ import type { ScenePrint } from "./PrintsScene";
 // first frame draws, and for everyone else, the still grid of prints
 // (children) stays as it is. Any failure falls back to the grid.
 
+/** Fetch the table's code ahead of a click that looks likely. */
+export const warmPrints = () => void import("./PrintsScene").catch(() => undefined);
+
 export const PrintsScene = dynamic(
   () =>
     import("./PrintsScene").catch(() => {
