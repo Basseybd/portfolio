@@ -20,7 +20,7 @@ export default function Hero() {
       <div className="page flex flex-col justify-center pt-5 md:mx-0 md:max-w-none md:py-12 md:pl-[2rem] lg:pl-[max(3rem,calc((100vw-84rem)/2+3rem))] md:pr-8 lg:pr-10 min-[1480px]:!pl-12 min-[1480px]:!py-6 min-[1480px]:!pr-0">
         <h1
           id="hero-name"
-          className="whitespace-nowrap font-display text-[clamp(3.1rem,15.2vw,7rem)] font-medium leading-[0.98] tracking-[-0.03em] md:text-[clamp(4.6rem,min(9vw,17svh),9rem)] md:leading-[0.9] max-md:[&>span]:inline"
+          className="whitespace-nowrap font-display text-[min(15.2vw,7rem)] font-medium leading-[0.98] tracking-[-0.03em] md:text-[clamp(min(4.6rem,9.6vw),min(9vw,17svh),9rem)] md:leading-[0.9] max-md:[&>span]:inline"
         >
           <CutIn lines={["Bassey", "Duke"]} />
         </h1>

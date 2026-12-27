@@ -1,6 +1,7 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
-// Browser checks against the production build, at desktop and phone sizes.
+// Browser checks against the production build, at desktop and phone sizes, and the main
+// paths again in WebKit.
 // Run with `npm run build && npm run test:e2e`.
 
 const gl = ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"];
@@ -14,20 +15,24 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:3200",
     trace: "retain-on-failure",
-    launchOptions: { args: gl },
   },
   projects: [
-    { name: "desktop", use: { browserName: "chromium", viewport: { width: 1440, height: 900 } } },
+    { name: "desktop", testIgnore: "safari.spec.ts", use: { browserName: "chromium", launchOptions: { args: gl }, viewport: { width: 1440, height: 900 } } },
     {
       name: "phone",
+      testIgnore: "safari.spec.ts",
       use: {
         browserName: "chromium",
+        launchOptions: { args: gl },
         viewport: { width: 390, height: 844 },
         deviceScaleFactor: 3,
         isMobile: true,
         hasTouch: true,
       },
     },
+    // Safari's engine, at iPhone size. It isn't a real iPhone: Low Power Mode, the notch and
+    // in-app browsers still need a phone in hand.
+    { name: "safari", testMatch: "safari.spec.ts", use: { ...devices["iPhone 15"] } },
   ],
   webServer: [
     {

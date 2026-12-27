@@ -162,11 +162,11 @@ export const experience: Job[] = [
   {
     company: "Capital One",
     place: "New York",
-    dates: "Aug 2025 - Present",
+    dates: "Sep 2025 - Present",
     roles: [
       {
         title: "Senior Software Engineer",
-        dates: "Aug 2025 - Present",
+        dates: "Sep 2025 - Present",
         points: [
           "Led full-stack integration of a live AI assistant with human-in-the-loop review.",
           "Led a sign-in reliability fix for people getting signed out mid-task.",
@@ -250,6 +250,13 @@ export type App = {
   still?: string;
   /** The published privacy policy, when there is one on this site. */
   privacy?: string;
+  /** The app's own page, /work/{slug}. Every claim comes from the app's repo. */
+  story: {
+    stack: string;
+    /** What happens in the recording, for anyone who can't watch it. Recordings get replaced, so no numbers. */
+    steps: string[];
+    parts: { title: string; body: string }[];
+  };
 };
 
 // iPhone apps in beta. Screens are {slug}-390.webp and -780.webp, the icon is
@@ -272,6 +279,42 @@ export const apps: App[] = [
     demoCopy: "/apps/scuff-demo.mp4",
     icon: "https://scuff-public.vercel.app/icon.png",
     privacy: "/scuff/privacy",
+    story: {
+      stack: "Expo, React Native, TypeScript, SQLite, Supabase",
+      steps: [
+        "Scuff opens on today’s workout. The muscles it trains are lit orange on a drawn body.",
+        "The body turns around to show the back.",
+        "Start workout brings up the list for the day: skills first, then lifts.",
+        "Opening a lift shows today’s weight and reps next to last time’s.",
+        "One tap logs the set. The rest timer starts and the next set is ready to go.",
+      ],
+      parts: [
+        {
+          title: "The problem",
+          body: "Logging a set should take one tap, even in a basement gym with no signal and no account.",
+        },
+        {
+          title: "The phone comes first",
+          body: "Every workout lives in SQLite on the phone, so logging works offline and as a guest. Signing in with Apple or Google adds a backup of the log. It’s a backup and not live sync between phones, which keeps it simple and leaves nothing to merge.",
+        },
+        {
+          title: "One integration",
+          body: "Scuff reads and writes Apple Health. Oura and Strava already write there, so one connection covers them, and no client secret has to ship inside the app.",
+        },
+        {
+          title: "The hard part",
+          body: "A set has to look done the moment you tap it, before it’s saved. The screen changes first and the write follows. If the write fails, the old numbers come back.",
+        },
+        {
+          title: "Rules, not guesses",
+          body: "The next weight comes from plain rules in tested code. Hit the top of the range on every set and it goes up. Miss, and it never drops on its own.",
+        },
+        {
+          title: "Testing",
+          body: "The progression rules and the storage have their own tests, run against real SQLite. The web build gets driven in Chromium and WebKit. The iPhone lays screens out with a different engine, so native changes get checked in an iOS simulator too.",
+        },
+      ],
+    },
   },
   {
     slug: "slather",
@@ -283,6 +326,42 @@ export const apps: App[] = [
     demoCopy: "/apps/slather-demo.mp4",
     icon: "https://slather-app.vercel.app/apple-touch-icon.png",
     privacy: "/slather/privacy",
+    story: {
+      stack: "Expo, React Native, TypeScript, Supabase, Postgres",
+      steps: [
+        "Slather opens on a sample shelf, with products lined up by category, best first.",
+        "A search finds a serum that isn’t on the shelf yet.",
+        "It asks how the serum was: loved it, it was fine, or not for me.",
+        "Then it goes up against serums already on the shelf, two at a time. Which would you rebuy?",
+        "It lands in its spot with a score, and the others move down to make room.",
+      ],
+      parts: [
+        {
+          title: "The problem",
+          body: "A score out of ten is hard to give. Picking between two products you’ve used is easy.",
+        },
+        {
+          title: "Few questions",
+          body: "A new product is placed by binary insertion, only against its own category. Placing one among fifteen you loved takes four questions at most. The score comes from where it lands, so nobody types one.",
+        },
+        {
+          title: "Offline first",
+          body: "The shelf lives on the phone, so every tap is instant. When you’re signed in, changes save to your account in the background, and anything that doesn’t send is kept and tried again.",
+        },
+        {
+          title: "The hard part",
+          body: "Someone ranks as a guest, then signs in to an account that already has a shelf. Slather asks what to do and writes nothing to the account until they answer. If they add the two together, products already in the account keep their order, and the new ones slot in around them.",
+        },
+        {
+          title: "Friends only, in the database",
+          body: "Only friends you accept can see your shelf. Postgres row level security enforces that, so it doesn’t depend on the app behaving.",
+        },
+        {
+          title: "Testing",
+          body: "The access rules are tested on the real migrations as the owner, as a second person and as a visitor. The ranking and the merge have unit tests, and browser tests go through ranking from start to finish.",
+        },
+      ],
+    },
   },
   {
     slug: "santal",
@@ -295,8 +374,50 @@ export const apps: App[] = [
     demoCopy: "/apps/santal-demo.mp4",
     icon: "https://santal-app.vercel.app/apple-touch-icon.png",
     privacy: "/santal/privacy",
+    story: {
+      stack: "Expo, React Native, TypeScript, Neon Postgres",
+      steps: [
+        "Santal opens on a sample spray: a cloud of colored dust, one color for each scent family.",
+        "The cloud turns, and numbered dots mark where each ranked perfume sits.",
+        "A search finds a new perfume, and it asks how it was.",
+        "Two quick picks against perfumes already on the list decide its place.",
+        "It gets a score, the list makes room, and its own page shows the notes in it.",
+      ],
+      parts: [
+        {
+          title: "The problem",
+          body: "It’s hard to say what kind of perfume you like. A ranked list can say it for you, so Santal turns yours into a picture of the scent families you go for.",
+        },
+        {
+          title: "Offline first",
+          body: "Every change is written to the phone, then sent, and only forgotten once the server has it. Changes that wait are joined, so a week offline is still one send.",
+        },
+        {
+          title: "The hard part",
+          body: "Two phones on one account. Each change names what was removed, so a phone that’s behind can’t delete what the other one added. If both edit the same perfume, the last one to reach the server wins. That’s simpler than merging the two, and the cost is that one edit can be lost.",
+        },
+        {
+          title: "Sharing without an account",
+          body: "A taste link holds the ranking inside the link itself, so sharing one needs no account. You can gatekeep a perfume, and the link leaves its name out.",
+        },
+        {
+          title: "Native pieces",
+          body: "Sign in with Apple, the share sheet, and a reminder the phone sets for itself, with no push server.",
+        },
+        {
+          title: "Testing",
+          body: "Database tests run every migration in a real Postgres engine. The sync tests run two phones against it, cut the signal and lose the server’s answers.",
+        },
+      ],
+    },
   },
 ];
+
+export const appPage = {
+  back: "All the apps",
+  join: "Join the beta",
+  steps: "What the recording shows",
+};
 
 export const appsIntro = {
   heading: "Apps I’m making",

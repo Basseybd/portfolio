@@ -14,6 +14,8 @@ import type { App } from "@/lib/content";
 /** Where each icon sits on the home screen, as its center in percent of the width. */
 const columns = [21, 50, 79];
 
+const quiet = "link inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-stone/50 hover:decoration-ink";
+
 export default function AppPhone({ apps }: { apps: App[] }) {
   const phoneRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -24,6 +26,9 @@ export default function AppPhone({ apps }: { apps: App[] }) {
   // The app that was open before, so it stays above the other icons while it shrinks.
   const [last, setLast] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
+  const [paused, setPaused] = useState(false);
+  /** Goes up by one each time the recording should start over. */
+  const [takes, setTakes] = useState(0);
   // Closing leaves the cursor over an icon. It has to leave the phone before hovering counts again.
   const justClosed = useRef(false);
   const hoverTimer = useRef(0);
@@ -63,6 +68,7 @@ export default function AppPhone({ apps }: { apps: App[] }) {
   const show = useCallback((slug: string | null) => {
     window.clearTimeout(hoverTimer.current);
     pending.current = null;
+    setPaused(false);
     setOpen((now) => {
       // Hovering an app that's already open changes nothing, so it isn't a new opening.
       if (now !== slug) {
@@ -76,6 +82,8 @@ export default function AppPhone({ apps }: { apps: App[] }) {
   useEffect(() => {
     if (!ready || still || touched || !settled) return;
     const timer = window.setTimeout(() => {
+      // Someone going through the list by keyboard picks for themselves.
+      if (phoneRef.current?.closest("section")?.contains(document.activeElement)) return;
       setTouched(true);
       show(apps[Math.floor(apps.length / 2)].slug);
     }, 2600);
@@ -186,8 +194,10 @@ export default function AppPhone({ apps }: { apps: App[] }) {
                 open={open === a.slug}
                 layer={open === a.slug ? 3 : last === a.slug ? 2 : 1}
                 near={near}
-                still={still}
                 ready={ready}
+                paused={paused}
+                takes={takes}
+                onRefused={() => setPaused(true)}
               />
             ))}
 
@@ -209,11 +219,31 @@ export default function AppPhone({ apps }: { apps: App[] }) {
           </div>
         </div>
         {/* Its place is kept while the phone is on the home screen, so nothing jumps. */}
-        <div className="mt-2 flex h-11 justify-center">
+        <div className="mt-2 flex min-h-11 flex-wrap justify-center gap-x-6">
           {current && (
-            <button type="button" onClick={() => show(null)} className="link inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-rule hover:decoration-ink">
-              Close {current.name}
-            </button>
+            <>
+              {current.demo && (
+                <>
+                  <button type="button" onClick={() => setPaused((p) => !p)} aria-label={`${paused ? "Play" : "Pause"} the ${current.name} recording`} className={quiet}>
+                    {paused ? "Play" : "Pause"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaused(false);
+                      setTakes((n) => n + 1);
+                    }}
+                    aria-label={`Replay the ${current.name} recording`}
+                    className={quiet}
+                  >
+                    Replay
+                  </button>
+                </>
+              )}
+              <button type="button" onClick={() => show(null)} className={quiet}>
+                Close {current.name}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -237,16 +267,18 @@ export default function AppPhone({ apps }: { apps: App[] }) {
               </h3>
               <p className="mt-1 font-display text-[1.15rem] leading-snug">{a.line}</p>
               <p className="mt-2 max-w-[30rem] text-[1rem] leading-relaxed text-stone">{a.body}</p>
-              <div className="flex min-h-11 items-center gap-6">
-                {a.privacy && (
-                  <Link
-                    href={a.privacy}
-                    className="link relative z-[1] inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-rule hover:decoration-ink"
-                    aria-label={`${a.name} privacy policy`}
-                  >
-                    Privacy
-                  </Link>
-                )}
+              <div className="flex min-h-11 flex-wrap items-center gap-x-6">
+                <a
+                  href="#testflight"
+                  onClick={() => window.dispatchEvent(new CustomEvent("testflight:pick", { detail: a.slug }))}
+                  className={`${quiet} relative z-[1]`}
+                  aria-label={`Join the beta of ${a.name}`}
+                >
+                  Join the beta
+                </a>
+                <Link href={`/work/${a.slug}`} className={`${quiet} relative z-[1]`} aria-label={`How it’s built: ${a.name}`}>
+                  How it&rsquo;s built
+                </Link>
                 <span aria-hidden className="app-progress" data-progress={a.slug}>
                   <span />
                 </span>
@@ -259,10 +291,10 @@ export default function AppPhone({ apps }: { apps: App[] }) {
   );
 }
 
-type WindowProps = { app: App; x: number; open: boolean; layer: number; near: boolean; still: boolean; ready: boolean };
+type WindowProps = { app: App; x: number; open: boolean; layer: number; near: boolean; ready: boolean; paused: boolean; takes: number; onRefused: () => void };
 
 // One app. Closed, it's cut down to a square and is its own icon on the home screen.
-function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
+function Window({ app, x, open, layer, near, ready, paused, takes, onRefused }: WindowProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const iconRef = useRef<HTMLImageElement>(null);
   const [edge, setEdge] = useState<string>();
@@ -297,13 +329,27 @@ function Window({ app, x, open, layer, near, still, ready }: WindowProps) {
     };
   }, []);
 
-  // A refused play (Low Power Mode on an iPhone) just leaves the still up.
+  // A refused play (Low Power Mode on an iPhone) leaves the still up, and Play under the phone.
+  const refused = useRef(onRefused);
+  refused.current = onRefused;
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    if (open && near) video.play().catch((e: DOMException) => e.name !== "AbortError" && setGaveUp(true));
+    if (open && near && !paused)
+      video.play().catch((e: DOMException) => {
+        if (e.name === "AbortError") return;
+        setGaveUp(true);
+        if (e.name === "NotAllowedError") refused.current();
+      });
     else video.pause();
-  }, [open, near, ready]);
+  }, [open, near, ready, paused]);
+
+  const taken = useRef(takes);
+  useEffect(() => {
+    if (taken.current === takes) return;
+    taken.current = takes;
+    if (open && videoRef.current) videoRef.current.currentTime = 0;
+  }, [takes, open]);
 
   // Rewound once it's closed, so the next opening starts over without flashing the old frame.
   useEffect(() => {

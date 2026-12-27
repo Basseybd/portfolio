@@ -6,11 +6,11 @@ import { site } from "@/lib/content";
 export default function Contact() {
   return (
     <section aria-labelledby="contact-title" className="bg-ground text-ink">
-      <div id="contact" className="page grid gap-8 py-16 sm:py-24 lg:gap-y-14 lg:grid-cols-12 lg:gap-x-12">
+      <div id="contact" className="page grid grid-cols-1 gap-8 py-16 sm:py-24 lg:gap-y-14 lg:grid-cols-12 lg:gap-x-12">
         <div className="lg:col-span-5">
           <h2
             id="contact-title"
-            className="font-display text-[2.6rem] font-medium leading-[1.08] tracking-[-0.015em] sm:text-[3.3rem]"
+            className="font-display text-[min(2.6rem,13.5vw)] font-medium leading-[1.08] tracking-[-0.015em] sm:text-[3.3rem]"
           >
             <CutInView lines={["Say hi."]} />
           </h2>
@@ -27,7 +27,7 @@ export default function Contact() {
             </a>
             <CopyEmail email={site.email} />
           </div>
-          <dl className="mt-8 grid max-w-[22rem] grid-cols-[6.5rem_1fr] gap-y-2 text-[0.95rem]">
+          <dl className="mt-8 grid max-w-[22rem] grid-cols-[min(6.5rem,47%)_minmax(0,1fr)] gap-y-2 text-[0.95rem]">
             <dt className="text-steel">Based in</dt>
             <dd>{site.location}</dd>
             <dt className="text-steel">LinkedIn</dt>

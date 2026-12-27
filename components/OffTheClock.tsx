@@ -15,7 +15,7 @@ export default function OffTheClock() {
         <div className="lg:col-span-5">
           <h2
             id="otc-title"
-            className="font-display text-[2.6rem] font-medium leading-[1.02] tracking-[-0.02em] sm:text-[3.4rem]"
+            className="font-display text-[min(2.6rem,13.5vw)] font-medium leading-[1.02] tracking-[-0.02em] sm:text-[3.4rem]"
           >
             {offTheClock.heading}
           </h2>

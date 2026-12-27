@@ -72,6 +72,7 @@ export default function Doors({ workHref = "/work", lifeHref = "/life", ready = 
       <nav
         className={styles.stage}
         aria-label="Choose a side"
+        data-doors=""
         onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
       >
         <WorldLink

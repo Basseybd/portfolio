@@ -8,6 +8,7 @@ Next.js 15 · React 19 · TypeScript · Tailwind · Vercel
 
 - `/` the intro and the Work and Life doors
 - `/work` the portfolio
+- `/work/scuff`, `/work/slather`, `/work/santal` how each app is built, with its recording
 - `/life` photos, quick and short
 - `/photos` the full archive
 
@@ -30,7 +31,7 @@ npm run dev
 npm run typecheck
 npm run lint
 npm run build
-npm run test:e2e   # Playwright, desktop and phone, against the build
+npm run test:e2e   # Playwright, desktop, phone and Safari's engine, against the build
 ```
 
 CI (`.github/workflows/ci.yml`) runs all four on every PR as one `checks` job, and `main` requires it to pass. Auto-merge is on for the repo: content fixes, new photos and dependency bumps can merge themselves once `checks` passes. Anything visual or motion-related waits for a look at the Vercel preview on a phone first.

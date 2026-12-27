@@ -11,7 +11,7 @@ export default function Apps() {
         <div className="grid gap-5 lg:grid-cols-12 lg:gap-x-12">
           <h2
             id="apps-title"
-            className="font-display text-[2.6rem] font-medium leading-[1.05] tracking-[-0.015em] sm:text-[3.25rem] lg:col-span-5"
+            className="font-display text-[min(2.6rem,13.5vw)] font-medium leading-[1.05] tracking-[-0.015em] sm:text-[3.25rem] lg:col-span-5"
           >
             {appsIntro.heading}
           </h2>
@@ -42,7 +42,7 @@ export default function Apps() {
           </div>
         ))}
 
-        <div id="testflight" className="mt-12 grid gap-10 border-t border-ink/20 pt-12 lg:grid-cols-12 lg:gap-x-12">
+        <div id="testflight" className="mt-12 grid grid-cols-1 gap-10 border-t border-ink/20 pt-12 lg:grid-cols-12 lg:gap-x-12">
           <div className="lg:col-span-5">
             <h3 className="font-display text-[1.9rem] font-medium leading-[1.12] tracking-[-0.01em] sm:text-[2.3rem]">
               {appsIntro.formHeading}

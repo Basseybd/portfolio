@@ -231,7 +231,7 @@ body:has(.life-page) {
 @media (min-width: 768px) {
   .app-phone {
     width: min(21rem, calc((100svh - 10rem) * 0.468));
-    min-width: 16rem;
+    min-width: min(16rem, 100%);
   }
 }
 .app-home,
@@ -386,12 +386,12 @@ body:has(.life-page) {
 .app-item {
   position: relative;
   display: grid;
-  grid-template-columns: 4rem 1fr;
-  gap: 1.25rem;
+  grid-template-columns: min(4rem, 20vw) minmax(0, 1fr);
+  gap: min(1.25rem, 6vw);
 }
 .app-item-icon {
-  width: 4rem;
-  height: 4rem;
+  width: min(4rem, 20vw);
+  height: min(4rem, 20vw);
   border-radius: 0.95rem;
 }
 .app-item-button {

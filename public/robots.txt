@@ -51,3 +51,5 @@ User-agent: magpie-crawler
 User-agent: VelenPublicWebCrawler
 User-agent: ICC-Crawler
 Disallow: /
+
+Sitemap: https://basseyduke.io/sitemap.xml

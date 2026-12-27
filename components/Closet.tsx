@@ -8,7 +8,7 @@ export default function Closet() {
       <SettleHash id="closet" />
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-12">
         <div className="lg:col-span-5">
-          <h2 id="closet-title" className="font-display text-[2.6rem] font-medium leading-[1.05] tracking-[-0.015em] sm:text-[3.25rem]">
+          <h2 id="closet-title" className="font-display text-[min(2.6rem,13.5vw)] font-medium leading-[1.05] tracking-[-0.015em] sm:text-[3.25rem]">
             {closet.title}
           </h2>
           <p className="mt-5 max-w-[26rem] text-[1.0625rem] leading-relaxed text-silver">{closet.body}</p>
@@ -20,7 +20,7 @@ export default function Closet() {
                 href={s.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-x-5 py-5 transition-colors duration-200 hover:text-chrome-light sm:py-6"
+                className="group flex flex-wrap items-center gap-x-5 gap-y-2 py-5 transition-colors duration-200 hover:text-chrome-light sm:py-6"
               >
                 <span className="font-display text-[1.75rem] font-medium leading-none sm:text-[2.1rem]">{s.name}</span>
                 <span className="ml-auto text-[0.95rem] text-silver">{s.handle}</span>

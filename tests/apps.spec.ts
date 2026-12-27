@@ -32,9 +32,10 @@ test("the TestFlight form sends the name, email and picked apps", async ({ page 
   await expect(form.getByRole("status")).toContainText("Got it.");
   await expect(form.getByRole("status")).toBeFocused();
   expect(sent).toHaveLength(1);
-  for (const part of ["Test", "Person", "test@example.com", "Scuff, Santal", "TestFlight invite request"]) {
+  for (const part of ["Test", "Person", "test@example.com", "TestFlight invite request", 'name="Scuff"', 'name="Santal"']) {
     expect(sent[0]).toContain(part);
   }
+  expect(sent[0]).not.toContain('name="Slather"');
 });
 
 test("a failed send says so and gives the email", async ({ page }) => {
@@ -73,8 +74,11 @@ test("without scripts the form still posts, and never puts details in the addres
   const sent = await stub(page);
   await page.goto("/work#testflight");
   const form = await fill(page);
+  await form.getByLabel("Slather").uncheck();
   await form.getByRole("button", { name: "Ask for an invite" }).click();
   await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toContain("Scuff=yes");
+  expect(sent[0]).not.toContain("Slather");
   expect(page.url()).not.toContain("example.com");
   await context.close();
 });
@@ -251,3 +255,56 @@ test("with reduced motion nothing opens until it's picked", async ({ browser }) 
   expect((await state("Scuff")).paused).toBe(true);
   await context.close();
 });
+
+test("the recording pauses, plays on and starts over", async ({ page }) => {
+  await demoSites(page);
+  const { phone, state } = await atPhone(page);
+  await page.getByRole("button", { name: "Open Slather in the phone" }).click();
+  await expect.poll(async () => (await state("Slather")).time).toBeGreaterThan(1);
+  await page.getByRole("button", { name: "Pause the Slather recording" }).click();
+  await expect.poll(async () => (await state("Slather")).paused).toBe(true);
+  await page.getByRole("button", { name: "Play the Slather recording", exact: true }).click();
+  await expect.poll(async () => (await state("Slather")).paused).toBe(false);
+  const before = (await state("Slather")).time;
+  expect(before).toBeGreaterThan(0.9);
+  await page.getByRole("button", { name: "Replay the Slather recording" }).click();
+  await expect.poll(async () => (await state("Slather")).time).toBeLessThan(before);
+  await expect(phone).toHaveAttribute("data-open", "slather");
+});
+
+test("nothing opens by itself while someone tabs through the apps", async ({ page }) => {
+  await demoSites(page);
+  const { phone } = await atPhone(page);
+  await page.getByRole("button", { name: "Open Scuff in the phone" }).focus();
+  await page.waitForTimeout(3200);
+  await expect(phone).toHaveAttribute("data-open", "");
+});
+
+test("Join the beta picks that app in the form", async ({ page }) => {
+  const picked = async () => {
+    const boxes = page.locator("#testflight").getByRole("checkbox");
+    return boxes.evaluateAll((all) => all.filter((b) => (b as HTMLInputElement).checked).map((b) => (b as HTMLInputElement).name));
+  };
+  await page.goto("/work", { waitUntil: "networkidle" });
+  expect(await picked()).toEqual(names);
+  await page.getByRole("link", { name: "Join the beta of Slather" }).click();
+  await expect(page.locator("#testflight")).toBeInViewport();
+  expect(await picked()).toEqual(["Slather"]);
+  await page.goto("/work/santal");
+  await page.getByRole("link", { name: "Join the beta" }).click();
+  await expect(page).toHaveURL(/\/work\?app=santal#testflight$/);
+  await expect(page.locator("#testflight")).toBeInViewport();
+  await expect.poll(picked).toEqual(["Santal"]);
+});
+
+for (const name of names) {
+  test(`${name}'s page has the recording, the same thing in words, and fits`, async ({ page }) => {
+    await demoSites(page);
+    await page.goto(`/work/${name.toLowerCase()}`);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.locator("main video[controls]")).toHaveCount(1);
+    expect(await page.locator("#app-steps li").count()).toBeGreaterThan(3);
+    await expect(page.getByRole("heading", { name: "Testing" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+}

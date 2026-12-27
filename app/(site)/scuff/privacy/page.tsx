@@ -98,7 +98,7 @@ export default function ScuffPrivacyPage() {
         <p className="text-[0.95rem] text-steel">Scuff: Training Log</p>
         <h1
           id="privacy-title"
-          className="mt-3 font-display text-[2.6rem] font-medium leading-[1.08] tracking-[-0.015em] sm:text-[3.3rem]"
+          className="mt-3 font-display text-[min(2.6rem,13.5vw)] font-medium leading-[1.08] tracking-[-0.015em] sm:text-[3.3rem]"
         >
           Privacy policy
         </h1>

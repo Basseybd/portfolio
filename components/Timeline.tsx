@@ -101,7 +101,7 @@ export default function Timeline({ items }: { items: Milestone[] }) {
           <div className="grid gap-5 lg:grid-cols-12 lg:gap-x-12">
             <h2
               id="experience-title"
-              className="font-display text-[2.6rem] font-medium leading-[1.05] tracking-[-0.015em] sm:text-[3.25rem] lg:col-span-4"
+              className="font-display text-[min(2.6rem,13.5vw)] font-medium leading-[1.05] tracking-[-0.015em] sm:text-[3.25rem] lg:col-span-4"
             >
               Experience
             </h2>
@@ -132,7 +132,7 @@ export default function Timeline({ items }: { items: Milestone[] }) {
                   aria-hidden
                   className="absolute -left-[4px] top-3 h-[7px] w-[7px] bg-rice group-data-[pinned=true]/tl:left-0 group-data-[pinned=true]/tl:top-[calc(7.75rem-3px)]"
                 />
-                <p className="font-display text-[2.6rem] font-medium leading-none tracking-[-0.02em] text-rice transition-colors duration-500 group-data-[pinned=true]/tl:text-[4.5rem] group-data-[on=false]/item:text-[#64686D]">
+                <p className="font-display text-[min(2.6rem,13.5vw)] font-medium leading-none tracking-[-0.02em] text-rice transition-colors duration-500 group-data-[pinned=true]/tl:text-[4.5rem] group-data-[on=false]/item:text-[#64686D]">
                   {m.year}
                 </p>
                 <span
