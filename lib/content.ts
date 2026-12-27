@@ -11,10 +11,8 @@ export const site = {
   resume: "/bassey-duke-resume.pdf",
   linkedin: "https://www.linkedin.com/in/basseyduke/",
   github: "https://github.com/basseybd",
-  instagram: "https://www.instagram.com/bassey.bd/",
-  instagramHandle: "@bassey.bd",
-  photoArchive: "https://www.instagram.com/bassey.jpeg/",
-  photoArchiveHandle: "@bassey.jpeg",
+  instagram: "https://www.instagram.com/bassey.jpeg/",
+  instagramHandle: "@bassey.jpeg",
   url: "https://basseyduke.io",
 };
 

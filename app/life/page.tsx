@@ -61,7 +61,7 @@ export default function LifePage() {
             </li>
             <li>
               <a
-                href={site.photoArchive}
+                href={site.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-11 items-center text-silver transition-colors duration-200 hover:text-rice"
@@ -90,12 +90,12 @@ export default function LifePage() {
               {seeAll.label}
             </WorldLink>
             <a
-              href={site.photoArchive}
+              href={site.instagram}
               target="_blank"
               rel="noopener noreferrer"
               className="border border-rice/60 px-6 py-3.5 text-[1rem] font-medium transition-colors duration-200 hover:border-rice hover:bg-rice hover:text-graphite"
             >
-              {site.photoArchiveHandle}
+              {site.instagramHandle}
             </a>
           </div>
           <p className="mt-10 max-w-[30rem] border-t border-graphite-rule pt-6 text-[0.975rem] leading-relaxed text-silver">
