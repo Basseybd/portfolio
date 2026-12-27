@@ -80,6 +80,10 @@ export default function PhotoArchive({ photos }: { photos: Photo[] }) {
     if (p && !list.some((x) => x.slug === p)) {
       start = "All";
       list = photos;
+      // Drop the category from the address too, so it still matches what's shown.
+      const url = new URL(window.location.href);
+      url.searchParams.delete("c");
+      window.history.replaceState(window.history.state, "", url);
     }
     setFilter(start);
     const at = p ? list.findIndex((x) => x.slug === p) : -1;

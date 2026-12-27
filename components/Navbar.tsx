@@ -105,7 +105,8 @@ export default function Navbar() {
       />
 
       {open && (
-        <ul id="mobile-menu" className="page pb-6 md:hidden">
+        // Scrolls inside itself when the screen is shorter than the list (a phone on its side).
+        <ul id="mobile-menu" className="page max-h-[calc(100dvh-4rem-1px)] overflow-y-auto overscroll-contain pb-6 md:hidden">
           {links.map((l) => (
             <li key={l.href} className="border-b border-rule">
               <SectionLink

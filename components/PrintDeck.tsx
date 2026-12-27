@@ -50,6 +50,9 @@ export default function PrintDeck({ photos }: { photos: Photo[] }) {
   const [fly, setFly] = useState<0 | 1 | -1>(0);
   const [viewing, setViewing] = useState<number | null>(null);
   const drag = useRef<{ x: number; t: number; moved: boolean } | null>(null);
+  // The last press was a tap, not a drag. The photo opens on the click that follows: opened
+  // any sooner, that click lands on the viewer instead and shuts it again on touch screens.
+  const tapped = useRef(false);
   const reduce = useRef(false);
 
   useEffect(() => {
@@ -80,6 +83,7 @@ export default function PrintDeck({ photos }: { photos: Photo[] }) {
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    tapped.current = false;
     if (fly) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { x: e.clientX, t: performance.now(), moved: false };
@@ -104,8 +108,20 @@ export default function PrintDeck({ photos }: { photos: Photo[] }) {
       setFly(d > 0 ? 1 : -1);
     } else {
       setDx(0);
-      if (!s.moved) setViewing(order[0]);
+      tapped.current = !s.moved;
     }
+  };
+
+  // The browser took the touch over to scroll the page: settle back, and open nothing.
+  const onPointerCancel = () => {
+    drag.current = null;
+    setDragging(false);
+    setDx(0);
+  };
+
+  const onClick = () => {
+    if (tapped.current) setViewing(order[0]);
+    tapped.current = false;
   };
 
   const top = photos[order[0]];
@@ -154,7 +170,8 @@ export default function PrintDeck({ photos }: { photos: Photo[] }) {
                 onPointerDown={isTop ? onPointerDown : undefined}
                 onPointerMove={isTop ? onPointerMove : undefined}
                 onPointerUp={isTop ? onPointerUp : undefined}
-                onPointerCancel={isTop ? onPointerUp : undefined}
+                onPointerCancel={isTop ? onPointerCancel : undefined}
+                onClick={isTop ? onClick : undefined}
                 onTransitionEnd={isTop ? onTransitionEnd : undefined}
                 className={`absolute inset-0 bg-paper p-3 pb-5 shadow-[0_22px_40px_-18px_rgba(0,0,0,0.65)] sm:p-4 sm:pb-6 ${
                   isTop ? "cursor-grab touch-pan-y active:cursor-grabbing" : ""
