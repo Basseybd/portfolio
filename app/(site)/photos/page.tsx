@@ -32,8 +32,8 @@ export default function PhotosPage() {
           </p>
           <p className="mt-3 text-[1.0625rem] text-stone">
             More on Instagram at{" "}
-            <a href={site.photoArchive} target="_blank" rel="noopener noreferrer" className="link decoration-ink hover:text-steel">
-              {site.photoArchiveHandle}
+            <a href={site.instagram} target="_blank" rel="noopener noreferrer" className="link decoration-ink hover:text-steel">
+              {site.instagramHandle}
             </a>
             .
           </p>
