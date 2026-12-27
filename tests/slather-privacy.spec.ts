@@ -8,6 +8,9 @@ test("the Slather privacy policy loads, names the app and fits the screen", asyn
   await expect(page.getByRole("heading", { name: "Deleting your data" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Anonymous usage counts" })).toBeVisible();
   await expect(page.getByText("Share anonymous usage counts")).toBeVisible();
+  // One answer to what happens to a report about someone who deletes their account.
+  await expect(page.getByText("Reports about you are deleted")).toHaveCount(0);
+  await expect(page.getByText("Reports about you stay with the team too")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
