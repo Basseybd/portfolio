@@ -27,6 +27,7 @@ const sections: { title: string; body: string[] }[] = [
     body: [
       "Signing in is optional. If you sign in with Apple or Google, we receive your name and email address from them so we can show who is signed in.",
       "While signed in, Scuff backs up your training log (not your Health data) so you can restore it on another phone. The backup is stored with Supabase, our database provider, in a row only your account can read.",
+      "Scuff also keeps up to 7 earlier backups in your account, so a mistake or a second phone cannot cost you your log. Only your account can read them. Before a restore, a log that is only on this phone is added to them.",
     ],
   },
   {
@@ -79,8 +80,8 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Deleting your data",
     body: [
-      "Settings, Delete account removes your account, your backup, your username and friends, and the links you made while signed in from our servers right away. The log on your phone stays until you remove it.",
-      "Settings, Shared links stops any link you made. Do that before you delete all data or the app: the key that stops a link is kept on your phone and is not in your backup. If it is gone, email us the link and we will take it down. Settings, Delete all data erases everything Scuff stored on the phone. Deleting the app does the same.",
+      "Settings, Delete account removes your account, your backups, your username and friends, and the links you made while signed in from our servers right away. The log on your phone stays until you remove it.",
+      "Settings, Shared links stops any link you made. Do that before you delete all data or the app: the key that stops a link is kept on your phone and is not in any backup. If it is gone, email us the link and we will take it down. Settings, Delete all data erases everything Scuff stored on the phone. Deleting the app does the same.",
     ],
   },
   {
@@ -102,7 +103,7 @@ export default function ScuffPrivacyPage() {
         >
           Privacy policy
         </h1>
-        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 25, 2026</p>
+        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 27, 2026</p>
         {sections.map((s) => (
           <div key={s.title} className="mt-12">
             <h2 className="font-display text-[1.45rem] font-medium leading-snug">{s.title}</h2>
