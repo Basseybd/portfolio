@@ -593,7 +593,7 @@ export const photos: Photo[] = [
     alt: "Portrait in a crochet shirt holding two pink brick phones against a blue sky",
   },
   {
-    slug: "2026-no-entry",
+    slug: "2026-canal-bike",
     accent: "#998667",
     width: 1600,
     height: 2400,
@@ -681,7 +681,7 @@ export const photos: Photo[] = [
     alt: "A street violinist in an arched doorway on a red wall with a Tránsito sign",
   },
   {
-    slug: "2026-last-light",
+    slug: "2026-canal-sunset",
     accent: "#998B78",
     width: 1600,
     height: 2400,
@@ -725,7 +725,7 @@ export const photos: Photo[] = [
     alt: "Looking straight up at a glowing rose window in a starred ceiling",
   },
   {
-    slug: "2026-fur-coat",
+    slug: "2026-brown-fur",
     accent: "#995A30",
     width: 1600,
     height: 2400,
@@ -733,10 +733,10 @@ export const photos: Photo[] = [
     place: "2026",
     category: "Portraits",
     settings: "f/2.0, 1/60s, ISO 125",
-    alt: "A friend in a thick brown fur coat looks into the camera, head tilted, an orange lamp glowing behind her",
+    alt: "A friend in a thick brown fur coat looks into the camera, head tilted, an orange lamp glowing in the background",
   },
   {
-    slug: "2026-upside-down",
+    slug: "2026-canal-mirror",
     accent: "#998356",
     width: 1600,
     height: 2400,
@@ -780,7 +780,7 @@ export const photos: Photo[] = [
     alt: "A friend in a striped shirt leaning into a pinball machine at an arcade bar",
   },
   {
-    slug: "2026-painters-window",
+    slug: "2026-easel",
     accent: "#997A54",
     width: 1600,
     height: 2400,
@@ -813,7 +813,7 @@ export const photos: Photo[] = [
     alt: "Two friends playing a vintage fighting game at an arcade cabinet",
   },
   {
-    slug: "2026-heart",
+    slug: "2026-red-heart",
     accent: "#D3262F",
     width: 1600,
     height: 2400,
@@ -858,7 +858,7 @@ const favoriteSlugs = [
   "behind-the-decks",
   "brooklyn-bridge",
   "midtown-sunset",
-  "upside-down",
+  "canal-mirror",
   "otl-session",
   "east-river",
   "rainforest-lunch",
