@@ -29,6 +29,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const onWork = pathname === "/work";
   const onPhotos = pathname === "/photos";
+  const onApp = pathname.startsWith("/work/");
   // Where you are: ink plus an underline, and aria-current for screen readers.
   const here = "text-ink underline decoration-1 underline-offset-[0.35em]";
 
@@ -48,7 +49,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-ground">
-      <nav className="page flex h-16 items-center justify-between" aria-label="Main">
+      <nav className="page flex min-h-16 flex-wrap items-center justify-between gap-x-4" aria-label="Main">
         <SiteName />
 
         <ul className="hidden items-center gap-4 md:flex lg:gap-7">
@@ -57,8 +58,8 @@ export default function Navbar() {
               <SectionLink
                 onWork={onWork}
                 href={l.href}
-                aria-current={onWork && l.label === "Work" ? "page" : undefined}
-                className={`text-[0.975rem] transition-colors duration-200 hover:text-ink ${onWork && l.label === "Work" ? here : "text-stone"}`}
+                aria-current={onWork && l.label === "Work" ? "page" : onApp && l.label === "Apps" ? "true" : undefined}
+                className={`text-[0.975rem] transition-colors duration-200 hover:text-ink ${(onWork && l.label === "Work") || (onApp && l.label === "Apps") ? here : "text-stone"}`}
               >
                 {l.label}
               </SectionLink>

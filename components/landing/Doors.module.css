@@ -383,18 +383,23 @@
 /* Safety net if scripts never start while the intro is due. */
 @keyframes showAnyway {
   to {
+    visibility: visible;
     opacity: 1;
     transform: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   :global(html[data-intro]) .doors:not([data-ready]) .door {
+    /* Hidden, not just clear, so a keyboard or a screen reader can't land on a door
+       nobody can see yet. */
+    visibility: hidden;
     opacity: 0;
     transform: translate3d(0, 36px, 0);
     animation: showAnyway 0.9s var(--ease-out) 9.2s forwards;
   }
   :global(html[data-intro]) .doors:not([data-ready]) .top,
   :global(html[data-intro]) .doors:not([data-ready]) .foot {
+    visibility: hidden;
     opacity: 0;
     animation: showAnyway 0.8s ease 9.2s forwards;
   }

@@ -39,6 +39,13 @@ const sections: { title: string; body: string[] }[] = [
     ],
   },
   {
+    title: "Scores from everyone",
+    body: [
+      "With an account, your ranking can also count in totals that anyone signed in can see: a perfume's average score and how many people are in it. A total never names anyone and is only shown from five people. Gifts, perfumes you typed in yourself and perfumes you had already gatekept are left out.",
+      "A total is worked out again only when five new people rank that perfume. So it can go on counting your score, possibly for good, after you remove or gatekeep the perfume or delete your account. Nothing in it says the score was yours.",
+    ],
+  },
+  {
     title: "If you share something",
     body: [
       "Sharing is always your choice. A share card is a picture made on your phone. It goes wherever you send it from the share sheet.",
@@ -69,7 +76,7 @@ const sections: { title: string; body: string[] }[] = [
     title: "Deleting your data",
     body: [
       "Deleting the app removes your list, wears and hot takes from the phone. If you used Santal in a browser, clear that site's data in your browser settings. Without an account there is no copy on our side to delete.",
-      "With an account, Delete account in Settings removes your account and everything tied to it right away. Signing out only leaves that device. If you used Apple or Google, you can also remove Santal from the list of apps in your Apple or Google account.",
+      "With an account, Delete account in Settings removes your account and everything tied to it right away. Averages that already counted your scores stay as they are, with nothing that says so. Signing out only leaves that device. If you used Apple or Google, you can also remove Santal from the list of apps in your Apple or Google account.",
       "To leave the beta, choose Stop Testing in TestFlight, or email us and we will remove your invite.",
     ],
   },
@@ -94,11 +101,11 @@ export default function SantalPrivacyPage() {
         <p className="text-[0.95rem] text-steel">Santal: Rank your scents</p>
         <h1
           id="privacy-title"
-          className="mt-3 font-display text-[2.6rem] font-medium leading-[1.08] tracking-[-0.015em] sm:text-[3.3rem]"
+          className="mt-3 font-display text-[min(2.6rem,13.5vw)] font-medium leading-[1.08] tracking-[-0.015em] sm:text-[3.3rem]"
         >
           Privacy policy
         </h1>
-        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 25, 2026</p>
+        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 27, 2026</p>
         {sections.map((s) => (
           <div key={s.title} className="mt-12">
             <h2 className="font-display text-[1.45rem] font-medium leading-snug">{s.title}</h2>

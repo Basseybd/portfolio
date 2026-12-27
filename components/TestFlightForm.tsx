@@ -26,6 +26,19 @@ export default function TestFlightForm() {
     if (state.errors) failed.current?.focus();
   }, [state.errors]);
 
+  // "Join the beta" on an app picks that app here. From /work it's an event, from an
+  // app's own page it's ?app= in the address.
+  useEffect(() => {
+    const pick = (slug: string | null) => {
+      const app = apps.find((a) => a.slug === slug);
+      if (app) setPicked([app.name]);
+    };
+    pick(new URLSearchParams(window.location.search).get("app"));
+    const onPick = (e: Event) => pick((e as CustomEvent<string>).detail);
+    window.addEventListener("testflight:pick", onPick);
+    return () => window.removeEventListener("testflight:pick", onPick);
+  }, []);
+
   const bad = (name: "firstName" | "lastName" | "email") =>
     state.errors?.getFieldErrors(name).length ? { "aria-invalid": true, "aria-describedby": `tf-${name}-error` } : {};
 
@@ -43,7 +56,6 @@ export default function TestFlightForm() {
   return (
     <form action="https://formspree.io/f/xoqzrlko" method="POST" onSubmit={handleSubmit} className="space-y-8">
       <input type="hidden" name="_subject" value="TestFlight invite request" />
-      <input type="hidden" name="apps" value={picked.join(", ")} />
       {/* Honeypot: people never see it, bots fill it in, Formspree drops those. */}
       <input type="text" name="_gotcha" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
 
@@ -54,6 +66,9 @@ export default function TestFlightForm() {
             <label key={a.slug} className="relative cursor-pointer">
               <input
                 type="checkbox"
+                // Each box sends itself, so the choice counts without scripts too.
+                name={a.name}
+                value="yes"
                 checked={picked.includes(a.name)}
                 onChange={() => toggle(a.name)}
                 className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
@@ -66,7 +81,7 @@ export default function TestFlightForm() {
         </div>
       </fieldset>
 
-      <div className="grid gap-8 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
         <label className="block">
           <span className={labelClass}>First name</span>
           <input {...bad("firstName")} name="firstName" type="text" autoComplete="given-name" required maxLength={60} className={field} />

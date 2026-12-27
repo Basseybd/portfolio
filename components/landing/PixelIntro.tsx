@@ -11,10 +11,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { photos } from "@/lib/content";
 import { MARK_H, MARK_W, letter, loose, spark, sparkColors } from "@/lib/mark";
 
-const FLY = 820; // one square's flight
-const SPREAD = 620; // from the first square leaving to the last
-const HOLD = 420;
-const OPEN = 760;
+// Short on purpose: the doors wait behind it, so it's on its way out in about a second.
+const FLY = 600; // one square's flight
+const SPREAD = 380; // from the first square leaving to the last
+const HOLD = 180;
+const OPEN = 640;
 const BUILT = FLY + SPREAD + HOLD;
 
 const GROUND: RGB = [23, 24, 26];
@@ -39,6 +40,8 @@ export default function PixelIntro({ onExit, onComplete }: { onExit: () => void;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const skip = useRef<() => void>(() => undefined);
   const [opening, setOpening] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const held = useRef(false);
   const calls = useRef({ onExit, onComplete });
   calls.current = { onExit, onComplete };
 
@@ -136,6 +139,7 @@ export default function PixelIntro({ onExit, onComplete }: { onExit: () => void;
       else {
         if (!open) {
           open = true;
+          held.current = document.activeElement === button.current;
           setOpening(true);
           calls.current.onExit();
         }
@@ -162,6 +166,11 @@ export default function PixelIntro({ onExit, onComplete }: { onExit: () => void;
     };
   }, []);
 
+  // The button leaves with the intro. Whoever was on it by keyboard goes to the first door.
+  useEffect(() => {
+    if (opening && held.current) document.querySelector<HTMLElement>("[data-doors] a")?.focus();
+  }, [opening]);
+
   const onSkip = useCallback(() => skip.current(), []);
 
   return (
@@ -173,6 +182,7 @@ export default function PixelIntro({ onExit, onComplete }: { onExit: () => void;
       <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full" />
       {opening ? null : (
         <button
+          ref={button}
           type="button"
           onClick={onSkip}
           className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 min-h-11 px-3 text-[0.95rem] text-silver transition-colors duration-200 hover:text-rice"

@@ -45,10 +45,10 @@ export default function LifePage() {
         imageSizes="34vw"
       />
       <header className="sticky top-0 z-30 bg-graphite">
-        <div className="page flex h-16 items-center justify-between">
+        <div className="page flex min-h-16 flex-wrap items-center justify-between gap-x-4">
         <SiteName short />
         <nav aria-label="Main">
-          <ul className="flex items-center gap-5 text-[0.95rem] sm:gap-7">
+          <ul className="flex flex-wrap items-center gap-x-5 text-[0.95rem] sm:gap-x-7">
             <li>
               <WorldLink href="/work" world="work" className="inline-flex min-h-11 items-center text-silver transition-colors duration-200 hover:text-rice">
                 Work

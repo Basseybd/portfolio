@@ -213,3 +213,40 @@ test("robots.txt welcomes search engines and turns AI bots and scrapers away", a
     expect(groups.find((g) => g.includes(`User-agent: ${bot}\n`)), bot).toMatch(/^Disallow: \/$/m);
   }
 });
+
+test("the doors can't be reached until they can be seen", async ({ page }) => {
+  await page.goto("/", { waitUntil: "commit" });
+  const work = page.getByRole("navigation", { name: "Choose a side" }).getByRole("link", { name: /^Work/ });
+  await expect(page.getByRole("button", { name: "Skip intro" })).toBeVisible();
+  await expect(page.locator("[data-doors] a").first()).toHaveCSS("visibility", "hidden");
+  await page.getByRole("button", { name: "Skip intro" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(work).toBeVisible();
+  await expect(work).toBeFocused();
+});
+
+test("the sitemap lists real public pages and no shared plans", async ({ page }) => {
+  const xml = await (await page.request.get("/sitemap.xml")).text();
+  const urls = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (m) => new URL(m[1]).pathname);
+  expect(urls).toContain("/work");
+  expect(urls).toContain("/work/scuff");
+  expect(urls.join()).not.toContain("/scuff/s");
+  for (const path of urls) expect((await page.request.get(path)).status(), path).toBe(200);
+  expect(await (await page.request.get("/robots.txt")).text()).toContain("Sitemap: https://basseyduke.io/sitemap.xml");
+});
+
+test("nothing runs off the side at 320px wide", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ["/", "/work", "/work/scuff", "/life", "/photos"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+  }
+});
+
+test("text at twice the size still fits the screen", async ({ page }) => {
+  for (const path of ["/work", "/work/scuff", "/life"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+  }
+});

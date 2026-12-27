@@ -17,7 +17,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "What stays on your phone",
     body: [
-      "As a guest, everything about you and your shelf: the products you ranked, your answers to each comparison, your bought again and finished marks, and your morning and night routine.",
+      "As a guest, everything about you and your shelf: the products you ranked, your answers to each comparison, your bought again and finished marks, the products you saved to try, and your morning and night routine.",
       "Your answer to the 18 or older question, whether you finished the first run, and whether you chose guest mode are kept on the phone only and never sent anywhere.",
       "If you choose a skin type and sensitivity in You, they stay on the phone. They are never sent to us and never appear on anything you share.",
     ],
@@ -27,6 +27,7 @@ const sections: { title: string; body: string[] }[] = [
     body: [
       "Signing in is optional. You can sign in with Apple, Google, or an email and password. Sign-in is handled by Supabase, our database provider, and we receive your email address, plus your name if Apple or Google shares it. The app never stores your password.",
       "While signed in, your account keeps your shelf, rankings, comparison answers, marks and routine, so they come back on another phone. The first time you sign in on a phone, the guest shelf and routine on it move into your account. If your account already has a shelf, the app asks first: you can add this phone's products to it or keep your account as it is, and nothing is changed until you answer.",
+      "You can connect both Apple and Google to one account. On an iPhone you can disconnect one in Settings while the other stays, but what it already shared can stay with the account until you delete it.",
       "You pick a handle and display name. Any signed-in person who has not blocked you, and whom you have not blocked, can see them, so friends can find you.",
     ],
   },
@@ -39,9 +40,17 @@ const sections: { title: string; body: string[] }[] = [
     ],
   },
   {
+    title: "Telling us what's missing",
+    body: [
+      "If you tell us about a product we don't have, we keep the brand and name you typed, how many times it was asked for, and the first and last day. It is sent only when you press Send, without your sign-in, and nothing in it says who asked.",
+    ],
+  },
+  {
     title: "Friends",
     body: [
       "Your shelf is friends only. People whose follow you accepted can see your rankings and scores. Your comparison answers are only ever visible to you.",
+      "Friends can find you by email only if you turn on Let friends find me by email. It is off until you do. With it on, a signed-in person who types your exact email sees your name and username, never the email. When you search for someone by email, we keep the day, how many emails you searched that day and a scrambled copy of the last one, to stop anyone trying a long list. Each search replaces it.",
+      "If you text a friend your link, your phone's Messages opens with the text written. The app never sees your contacts or who you picked.",
       "Your routine is visible to friends who follow each other with you, while Show my routine to friends is on. You can turn it off in You.",
       "You can send a friend a recommendation: a product, a preset line and an optional short note. Only you and that friend can see it. When your friend ranks a product you recommended, you can see their score and place for it while their shelf is open to you, and nothing else from their shelf.",
       "Products you save to try later, friends whose recommendations you switched off, and how often you want to hear about recommendations are visible only to you. We do not send push notifications yet.",
@@ -76,7 +85,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Deleting your data",
     body: [
-      "You, Delete account removes your profile, shelf, rankings, comparisons, follows, blocks and routine from our servers right away, clears that account's copies from the phone, and signs you out. Reports you filed stay with the team with your name removed. Reports about you are deleted with your account.",
+      "You, Delete account removes your profile, shelf, rankings, comparisons, follows, blocks and routine from our servers right away, clears that account's copies from the phone, and signs you out. Reports are the one thing that stays. Reports you filed are kept with your name removed. Reports about you are kept with your account id removed, including the note the other person wrote and, if it was about a recommendation, a copy of its line and your note.",
       "A guest shelf lives only on the phone. Deleting the app removes it.",
     ],
   },
@@ -95,11 +104,11 @@ export default function SlatherPrivacyPage() {
         <p className="text-[0.95rem] text-steel">Slather: Rank your skincare</p>
         <h1
           id="privacy-title"
-          className="mt-3 font-display text-[2.6rem] font-medium leading-[1.08] tracking-[-0.015em] sm:text-[3.3rem]"
+          className="mt-3 font-display text-[min(2.6rem,13.5vw)] font-medium leading-[1.08] tracking-[-0.015em] sm:text-[3.3rem]"
         >
           Privacy policy
         </h1>
-        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 19, 2026</p>
+        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 27, 2026</p>
         {sections.map((s) => (
           <div key={s.title} className="mt-12">
             <h2 className="font-display text-[1.45rem] font-medium leading-snug">{s.title}</h2>

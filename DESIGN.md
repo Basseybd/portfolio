@@ -85,7 +85,8 @@ bursts once per page load too. The favicon, home screen and Android icons in
 - Motion: respect `prefers-reduced-motion` with a static fallback. Pause
   offscreen work (IntersectionObserver). No scroll traps.
 - The intro plays once per session, never on a client navigation, and can
-  always be skipped with a tap or a key.
+  always be skipped with a tap or a key. The doors are out of reach of a keyboard until
+  they can be seen, and the whole thing takes under two seconds.
 - WebGL must fall back gracefully (show the image).
 - Page changes are one continuous diagonal sweep of big flat pixels, top left to
   bottom right, with the old page ahead of it and the new one behind it
@@ -98,7 +99,11 @@ bursts once per page load too. The favicon, home screen and Android icons in
   bottom, over a photo of the East River, with the hint and a small pixel arrow above them. Hover or tap an icon, or its row in the list, and the app opens
   out of its icon and plays from the start; the next one opens over it. Left alone,
   the middle app opens once. A click on the open app, its row or Close
-  goes back.
+  goes back. Pause and Replay sit beside Close, as plain words. The middle app doesn't open
+  by itself while someone is moving through the section by keyboard.
+- Each app has its own page, `/work/{slug}` (`story` in `lib/content.ts`): the recording with
+  the browser's own controls, the same thing in words, and how it's built. Every claim there
+  comes from the app's repo. "Join the beta" picks that app in the TestFlight form.
   Icons come from `/app-icon/{slug}`, which follows each app's own site.
   An app can publish a still to show before its recording (`/app-still/{slug}`).
 - The nav has two worlds, Work and Life. Photos is part of Life: no link of its own

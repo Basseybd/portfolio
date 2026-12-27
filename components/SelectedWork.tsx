@@ -69,7 +69,7 @@ export default function SelectedWork() {
         <div className="contents lg:sticky lg:top-24 lg:col-span-5 lg:block lg:self-start">
           <h2
             id="work-title"
-            className="font-display text-[2.6rem] font-medium leading-[1.05] tracking-[-0.015em] sm:text-[3.25rem]"
+            className="font-display text-[min(2.6rem,13.5vw)] font-medium leading-[1.05] tracking-[-0.015em] sm:text-[3.25rem]"
           >
             Selected work
           </h2>
@@ -105,7 +105,7 @@ export default function SelectedWork() {
                     onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
                     className="work-row group flex w-full items-start justify-between gap-6 py-6 text-left lg:py-7"
                   >
-                    <span>
+                    <span className="min-w-0 break-words">
                       <span className="block text-balance font-display text-[1.65rem] font-medium leading-[1.15] tracking-[-0.01em] sm:text-[2.1rem]">
                         {w.title}
                       </span>{" "}
