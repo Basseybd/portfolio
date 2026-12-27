@@ -19,14 +19,15 @@ const sections: { title: string; body: string[] }[] = [
     body: [
       "As a guest, everything about you and your shelf: the products you ranked, your answers to each comparison, your bought again and finished marks, the products you saved to try, and your morning and night routine.",
       "Your answer to the 18 or older question, whether you finished the first run, and whether you chose guest mode are kept on the phone only and never sent anywhere.",
-      "If you choose a skin type and sensitivity in You, they stay on the phone. They are never sent to us and never appear on anything you share.",
+      "If you add your skin type, sensitivity or concerns in You as a guest, they stay on the phone. They never appear on anything you share.",
     ],
   },
   {
     title: "If you sign in",
     body: [
-      "Signing in is optional. You can sign in with Apple, Google, or an email and password. Sign-in is handled by Supabase, our database provider, and we receive your email address, plus your name if Apple or Google shares it. The app never stores your password.",
+      "Signing in is optional. You can sign in with Apple, Google, or an email and password. Sign-in is handled by Supabase, our database provider, and we receive your email address. If you use Apple or Google, we also receive their id for you, your name if they share it, and from Google the address of your picture there. Apple can give us a private email address instead of yours. The app never stores your password.",
       "While signed in, your account keeps your shelf, rankings, comparison answers, marks and routine, so they come back on another phone. The first time you sign in on a phone, the guest shelf and routine on it move into your account. If your account already has a shelf, the app asks first: you can add this phone's products to it or keep your account as it is, and nothing is changed until you answer.",
+      "If you add your skin type, sensitivity or concerns while signed in, they are saved to your account so they come back on another phone. Only you can see them, unless you turn on Share my skin type with friends. It is off until you turn it on. With it on, friends who follow each other with you can see your skin type and sensitivity. Nobody else can see your concerns in this version, even with their own switch on. They are optional, you can clear them any time, and we never use them for ads.",
       "You can connect both Apple and Google to one account. On an iPhone you can disconnect one in Settings while the other stays, but what it already shared can stay with the account until you delete it.",
       "You pick a handle and display name. Any signed-in person who has not blocked you, and whom you have not blocked, can see them, so friends can find you.",
     ],
@@ -40,17 +41,11 @@ const sections: { title: string; body: string[] }[] = [
     ],
   },
   {
-    title: "Telling us what's missing",
-    body: [
-      "If you tell us about a product we don't have, we keep the brand and name you typed, how many times it was asked for, and the first and last day. It is sent only when you press Send, without your sign-in, and nothing in it says who asked.",
-    ],
-  },
-  {
     title: "Friends",
     body: [
       "Your shelf is friends only. People whose follow you accepted can see your rankings and scores. Your comparison answers are only ever visible to you.",
-      "Friends can find you by email only if you turn on Let friends find me by email. It is off until you do. With it on, a signed-in person who types your exact email sees your name and username, never the email. When you search for someone by email, we keep the day, how many emails you searched that day and a scrambled copy of the last one, to stop anyone trying a long list. Each search replaces it.",
-      "If you text a friend your link, your phone's Messages opens with the text written. The app never sees your contacts or who you picked.",
+      "Let friends find me by email is off until you turn it on. With it on, a signed-in person who types your exact email address sees your name and handle. We keep how many emails you searched for that day and a scrambled copy of the last one, never the address itself, to stop anyone trying long lists.",
+      "Text a friend my link opens your messages app with the link written for you. We never see your contacts or who you send it to.",
       "Your routine is visible to friends who follow each other with you, while Show my routine to friends is on. You can turn it off in You.",
       "You can send a friend a recommendation: a product, a preset line and an optional short note. Only you and that friend can see it. When your friend ranks a product you recommended, you can see their score and place for it while their shelf is open to you, and nothing else from their shelf.",
       "Products you save to try later, friends whose recommendations you switched off, and how often you want to hear about recommendations are visible only to you. We do not send push notifications yet.",
@@ -62,6 +57,12 @@ const sections: { title: string; body: string[] }[] = [
       "If you block someone, they cannot see your shelf or find you, any follow between you ends, and they are not told. Only you can see your blocks.",
       "You can report a person, a recommendation, or a wrong product photo. We receive the reason you pick and the note you write, if any, and who or what it is about. The person you report never sees it.",
       "Reports are kept so we can act on them. If the person you reported deletes their account, the report stays with their account id removed, including your note and, for a recommendation, a copy of its line and note.",
+    ],
+  },
+  {
+    title: "Products you tell us are missing",
+    body: [
+      "If you send us a product that is missing, we keep the brand, the name, how many times it was asked for, and the first and last day. It is sent without your sign-in and holds nothing about you. Messages that look like they contain an email, a handle, a web address or a phone number are refused.",
     ],
   },
   {
@@ -85,7 +86,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Deleting your data",
     body: [
-      "You, Delete account removes your profile, shelf, rankings, comparisons, follows, blocks and routine from our servers right away, clears that account's copies from the phone, and signs you out. Reports are the one thing that stays. Reports you filed are kept with your name removed. Reports about you are kept with your account id removed, including the note the other person wrote and, if it was about a recommendation, a copy of its line and your note.",
+      "You, Delete account removes your profile, shelf, rankings, comparisons, follows, blocks, routine, skin details and products saved to try from our servers right away, clears that account's copies from the phone, and signs you out. Reports you filed stay with the team with your name removed. Reports about you stay with the team too, with your account id removed, as described in Blocking and reporting.",
       "A guest shelf lives only on the phone. Deleting the app removes it.",
     ],
   },
