@@ -68,9 +68,9 @@ export const viewport: Viewport = {
   themeColor: "#E3E4E2",
 };
 
-// Runs before first paint. Marks the first page load of a session so the home
-// page can play its intro, and only then.
-const introScript = `(function(){var d=document.documentElement;d.setAttribute("data-js","");try{if(!sessionStorage.getItem("bd-intro")){d.setAttribute("data-intro","");sessionStorage.setItem("bd-intro","1")}}catch(e){d.setAttribute("data-intro","")}})();`;
+// Runs before first paint. Marks a session's first page load so the home page can play
+// its intro. Landing anywhere else uses the turn up, so going home later never plays it.
+const introScript = `(function(){var d=document.documentElement;d.setAttribute("data-js","");var first=true;try{first=!sessionStorage.getItem("bd-intro");sessionStorage.setItem("bd-intro","1")}catch(e){}if(first&&location.pathname==="/")d.setAttribute("data-intro","")})();`;
 
 export default function RootLayout({
   children,
