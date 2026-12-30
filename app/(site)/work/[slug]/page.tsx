@@ -38,9 +38,15 @@ export default async function AppPage({ params }: Props) {
         <p className="mt-4 max-w-[34rem] text-[1.0625rem] leading-relaxed text-stone">{app.body}</p>
         <p className="label mt-4 text-stone">{app.story.stack}</p>
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Link href={`/work?app=${app.slug}#testflight`} className="btn px-6 py-3.5 text-[1rem] font-medium">
-            {appPage.join}
-          </Link>
+          {app.beta ? (
+            <a href={app.beta} target="_blank" rel="noopener noreferrer" className="btn px-6 py-3.5 text-[1rem] font-medium">
+              {appPage.join}
+            </a>
+          ) : (
+            <Link href={`/work?app=${app.slug}#testflight`} className="btn px-6 py-3.5 text-[1rem] font-medium">
+              {appPage.join}
+            </Link>
+          )}
           {app.privacy && (
             <Link href={app.privacy} className="link inline-flex min-h-11 items-center text-[0.95rem] text-stone decoration-stone/50 hover:decoration-ink">
               Privacy policy

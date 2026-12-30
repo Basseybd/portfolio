@@ -248,6 +248,9 @@ export type App = {
   still?: string;
   /** The published privacy policy, when there is one on this site. */
   privacy?: string;
+  /** The app's public TestFlight link, when it has one. "Join the beta" then opens it, with
+      no form. Apple stops letting people in at the cap set in App Store Connect. */
+  beta?: string;
   /** The app's own page, /work/{slug}. Every claim comes from the app's repo. */
   story: {
     stack: string;
@@ -422,6 +425,7 @@ export const appsIntro = {
   body: "Three iPhone apps I build as a hobby. These are recordings of the real apps, and they change as I redesign them. The betas are on TestFlight, Apple’s app for trying things early.",
   formHeading: "Not on the TestFlight yet?",
   formBody: "Send me your name and the email you use for your Apple account. I add people by hand, then Apple emails you the invite.",
+  open: "has an open beta, no invite needed. If it says the beta is full, ask me here and I’ll add you when a spot opens.",
   needs: "You need an iPhone on iOS 16.4 or later. Slather and Santal are for people 18 and over.",
   privacy:
     "I only use this to set up your invite. The form is delivered by Formspree and the invite comes from Apple. Email me any time and I’ll delete it.",

@@ -48,6 +48,16 @@ export default function Apps() {
               {appsIntro.formHeading}
             </h3>
             <p className="mt-4 max-w-[28rem] text-[1.0625rem] leading-relaxed text-stone">{appsIntro.formBody}</p>
+            {apps.map((a) =>
+              a.beta ? (
+                <p key={a.slug} className="mt-3 max-w-[28rem] text-[1.0625rem] leading-relaxed text-stone">
+                  <a href={a.beta} target="_blank" rel="noopener noreferrer" className="link text-ink">
+                    {a.name}
+                  </a>{" "}
+                  {appsIntro.open}
+                </p>
+              ) : null,
+            )}
             <p className="mt-3 max-w-[28rem] text-[1.0625rem] leading-relaxed text-stone">{appsIntro.needs}</p>
           </div>
           <div className="lg:col-span-6 lg:col-start-7">
