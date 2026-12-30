@@ -290,11 +290,20 @@ test("Join the beta picks that app in the form", async ({ page }) => {
   await page.getByRole("link", { name: "Join the beta of Slather" }).click();
   await expect(page.locator("#testflight")).toBeInViewport();
   expect(await picked()).toEqual(["Slather"]);
-  await page.goto("/work/santal");
+  await page.goto("/work/scuff");
   await page.getByRole("link", { name: "Join the beta" }).click();
-  await expect(page).toHaveURL(/\/work\?app=santal#testflight$/);
+  await expect(page).toHaveURL(/\/work\?app=scuff#testflight$/);
   await expect(page.locator("#testflight")).toBeInViewport();
-  await expect.poll(picked).toEqual(["Santal"]);
+  await expect.poll(picked).toEqual(["Scuff"]);
+});
+
+test("Santal's open beta goes straight to TestFlight", async ({ page }) => {
+  const invite = /^https:\/\/testflight\.apple\.com\/join\/\w+$/;
+  await page.goto("/work", { waitUntil: "networkidle" });
+  await expect(page.getByRole("link", { name: "Join the beta of Santal on TestFlight" })).toHaveAttribute("href", invite);
+  await expect(page.getByText("has an open beta, no invite needed")).toBeVisible();
+  await page.goto("/work/santal");
+  await expect(page.getByRole("link", { name: "Join the beta" })).toHaveAttribute("href", invite);
 });
 
 for (const name of names) {

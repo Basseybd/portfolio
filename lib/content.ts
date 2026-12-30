@@ -375,6 +375,7 @@ export const apps: App[] = [
     demoCopy: "/apps/santal-demo.mp4",
     icon: "https://santal-app.vercel.app/apple-touch-icon.png",
     privacy: "/santal/privacy",
+    beta: "https://testflight.apple.com/join/9mgSV77e",
     story: {
       stack: "Expo, React Native, TypeScript, Neon Postgres",
       steps: [
