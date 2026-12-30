@@ -268,14 +268,20 @@ export default function AppPhone({ apps }: { apps: App[] }) {
               <p className="mt-1 font-display text-[1.15rem] leading-snug">{a.line}</p>
               <p className="mt-2 max-w-[30rem] text-[1rem] leading-relaxed text-stone">{a.body}</p>
               <div className="flex min-h-11 flex-wrap items-center gap-x-6">
-                <a
-                  href="#testflight"
-                  onClick={() => window.dispatchEvent(new CustomEvent("testflight:pick", { detail: a.slug }))}
-                  className={`${quiet} relative z-[1]`}
-                  aria-label={`Join the beta of ${a.name}`}
-                >
-                  Join the beta
-                </a>
+                {a.beta ? (
+                  <a href={a.beta} target="_blank" rel="noopener noreferrer" className={`${quiet} relative z-[1]`} aria-label={`Join the beta of ${a.name} on TestFlight`}>
+                    Join the beta
+                  </a>
+                ) : (
+                  <a
+                    href="#testflight"
+                    onClick={() => window.dispatchEvent(new CustomEvent("testflight:pick", { detail: a.slug }))}
+                    className={`${quiet} relative z-[1]`}
+                    aria-label={`Join the beta of ${a.name}`}
+                  >
+                    Join the beta
+                  </a>
+                )}
                 <Link href={`/work/${a.slug}`} className={`${quiet} relative z-[1]`} aria-label={`How it’s built: ${a.name}`}>
                   How it&rsquo;s built
                 </Link>

@@ -67,7 +67,13 @@ test("scrolling over the print deck opens nothing, and a tap still does", async 
   const before = await page.evaluate(() => window.scrollY);
   const cdp = await context.newCDPSession(page);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-  for (let i = 1; i <= 10; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 20 }] });
+  // At a finger's pace, resting before it lifts. A swipe with no time in it is a flick, and
+  // Chromium spends the next tap on stopping that.
+  for (let i = 1; i <= 10; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 20 }] });
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(250);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
   await page.waitForTimeout(300);

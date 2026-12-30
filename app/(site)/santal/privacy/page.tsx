@@ -63,7 +63,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "While Santal is in beta",
     body: [
-      "The iPhone app comes through Apple's TestFlight. Apple shows us the name and email your invite was sent to, and shares crash reports, basic usage such as the number of sessions, and any feedback you choose to send. That is Apple's service, covered by Apple's privacy policy, and we use it only to run the beta and fix problems.",
+      "The iPhone app comes through Apple's TestFlight. If we invited you by email, Apple shows us the name and email the invite was sent to. If you joined with the public link, it doesn't. Either way it shares crash reports, basic usage such as the number of sessions, and any feedback you choose to send. That is Apple's service, covered by Apple's privacy policy, and we use it only to run the beta and fix problems.",
     ],
   },
   {
@@ -77,7 +77,7 @@ const sections: { title: string; body: string[] }[] = [
     body: [
       "Deleting the app removes your list, wears and hot takes from the phone. If you used Santal in a browser, clear that site's data in your browser settings. Without an account there is no copy on our side to delete.",
       "With an account, Delete account in Settings removes your account and everything tied to it right away. Averages that already counted your scores stay as they are, with nothing that says so. Signing out only leaves that device. If you used Apple or Google, you can also remove Santal from the list of apps in your Apple or Google account.",
-      "To leave the beta, choose Stop Testing in TestFlight, or email us and we will remove your invite.",
+      "To leave the beta, choose Stop Testing in TestFlight, or email us and we will take you off the list.",
     ],
   },
   {
@@ -105,7 +105,7 @@ export default function SantalPrivacyPage() {
         >
           Privacy policy
         </h1>
-        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 27, 2026</p>
+        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 29, 2026</p>
         {sections.map((s) => (
           <div key={s.title} className="mt-12">
             <h2 className="font-display text-[1.45rem] font-medium leading-snug">{s.title}</h2>
