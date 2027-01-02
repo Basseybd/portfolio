@@ -322,7 +322,7 @@ export const apps: App[] = [
     name: "Slather",
     line: "Rank your skincare without typing a score.",
     body: "Pick which of two products worked better. It builds your shelf, best first.",
-    alt: "A sample Slather shelf, with a card for each kind of product in the color of its No. 1",
+    alt: "A sample Slather lineup, with the No. 1 product for each step of the morning on a glass shelf",
     demo: "https://slather-app.vercel.app/demo/slather.mp4",
     demoCopy: "/apps/slather-demo.mp4",
     icon: "https://slather-app.vercel.app/apple-touch-icon.png",
@@ -330,11 +330,11 @@ export const apps: App[] = [
     story: {
       stack: "Expo, React Native, TypeScript, Supabase, Postgres",
       steps: [
-        "Slather opens on a sample shelf, with products lined up by category, best first.",
+        "Slather opens on a sample morning lineup: the No. 1 product for each step, in the order you put them on.",
         "A search finds a serum that isn’t on the shelf yet.",
         "It asks how the serum was: loved it, it was fine, or not for me.",
-        "Then it goes up against serums already on the shelf, two at a time. Which would you rebuy?",
-        "It lands in its spot with a score, and the others move down to make room.",
+        "Then it goes up against serums already on the shelf, two at a time. Which would you buy again?",
+        "It’s the new No. 1, so it steps into the lineup. Then the lineup swaps to night and back.",
       ],
       parts: [
         {
