@@ -124,7 +124,7 @@ test.describe("shared plans", () => {
 
 test("the Scuff privacy page says what leaves the phone", async ({ page }, info) => {
   await page.goto("/scuff/privacy", { waitUntil: "networkidle" });
-  await expect(page.getByText("Last updated December 27, 2026")).toBeVisible();
+  await expect(page.getByText("Last updated January 2, 2027")).toBeVisible();
   await expect(page.getByText("up to 7 earlier backups in your account")).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "If you add friends" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "If you share a link" })).toBeVisible();
@@ -133,3 +133,17 @@ test("the Scuff privacy page says what leaves the phone", async ({ page }, info)
   expect(await noOverflow(page)).toBe(true);
   await page.screenshot({ path: `test-results/shots/privacy-${info.project.name}.png`, fullPage: true });
 });
+
+for (const [path, title, says] of [
+  ["/scuff/terms", "Terms", "It is not medical advice"],
+  ["/scuff/support", "Help", "every email is read"],
+] as const) {
+  test(`the Scuff ${title} page reads well and has an address to write to`, async ({ page }, info) => {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.getByText(says)).toBeVisible();
+    await expect(page.locator("main a[href^='mailto:'], section a[href^='mailto:']").first()).toBeVisible();
+    expect(await noOverflow(page)).toBe(true);
+    await page.screenshot({ path: `test-results/shots/${title.toLowerCase()}-${info.project.name}.png`, fullPage: true });
+  });
+}

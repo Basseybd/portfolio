@@ -10,6 +10,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/life",
     "/photos",
     ...apps.flatMap((a) => (a.privacy ? [a.privacy] : [])),
+    "/scuff/terms",
+    "/scuff/support",
   ];
   return paths.map((path) => ({ url: `${site.url}${path}` }));
 }

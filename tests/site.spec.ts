@@ -230,7 +230,8 @@ test("the sitemap lists real public pages and no shared plans", async ({ page })
   const urls = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (m) => new URL(m[1]).pathname);
   expect(urls).toContain("/work");
   expect(urls).toContain("/work/scuff");
-  expect(urls.join()).not.toContain("/scuff/s");
+  expect(urls.filter((u) => u.startsWith("/scuff/s/"))).toEqual([]);
+  expect(urls).toContain("/scuff/support");
   for (const path of urls) expect((await page.request.get(path)).status(), path).toBe(200);
   expect(await (await page.request.get("/robots.txt")).text()).toContain("Sitemap: https://basseyduke.io/sitemap.xml");
 });
