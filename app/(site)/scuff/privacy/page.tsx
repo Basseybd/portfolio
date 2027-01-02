@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { site } from "@/lib/content";
+import { TextPage, type TextSection } from "../TextPage";
 
 export const metadata: Metadata = {
   title: "Scuff privacy policy",
@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/scuff/privacy" },
 };
 
-const sections: { title: string; body: string[] }[] = [
+const sections: TextSection[] = [
   {
     title: "The short version",
     body: [
@@ -17,7 +17,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "What stays on your phone",
     body: [
-      "Everything you log: workouts, sets, weights, reps, holds, notes, climbs, bands, saved workouts, routines, your week and skill ladder progress. Bodyweight, if you enter it.",
+      "Everything you log: workouts, sets, weights, reps, holds, notes, climbs, bands, saved workouts, routines, your week and skill ladder progress. Your bodyweight, if you type it in.",
       "If you allow Apple Health, Scuff reads workouts from other apps, sleep, resting heart rate and heart rate variability to show them next to your training, and writes the workouts you finish in Scuff back to Health. Health data is kept in a separate cache on the phone. It is never part of a backup and never sent to us.",
       "If you allow notifications, Scuff schedules a local alert for the end of a rest timer. It never leaves the phone.",
     ],
@@ -26,7 +26,7 @@ const sections: { title: string; body: string[] }[] = [
     title: "If you sign in",
     body: [
       "Signing in is optional. If you sign in with Apple or Google, we receive your name and email address from them so we can show who is signed in.",
-      "While signed in, Scuff backs up your training log (not your Health data) so you can restore it on another phone. The backup is stored with Supabase, our database provider, in a row only your account can read.",
+      "While signed in, Scuff backs up your training log, with your settings and your bodyweight if you typed it in, so you can restore it on another phone. The backup is stored with Supabase, our database provider, in a row only your account can read. What Scuff reads from Apple Health is never in it.",
       "Scuff also keeps up to 7 earlier backups in your account, so a mistake or a second phone cannot cost you your log. Only your account can read them. Before a restore, a log that is only on this phone is added to them.",
     ],
   },
@@ -80,7 +80,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Deleting your data",
     body: [
-      "Settings, Delete account removes your account, your backups, your username and friends, and the links you made while signed in from our servers right away. The log on your phone stays until you remove it.",
+      "Settings, Delete account removes your account, your backups, your username and friends, and the links you made while signed in from our servers right away. The log on your phone stays until you remove it. If you signed in with Apple, you can also take Scuff off your Apple account: open iPhone Settings, tap your name, then Sign in with Apple, then Scuff.",
       "Settings, Shared links stops any link you made. Do that before you delete all data or the app: the key that stops a link is kept on your phone and is not in any backup. If it is gone, email us the link and we will take it down. Settings, Delete all data erases everything Scuff stored on the phone. Deleting the app does the same.",
     ],
   },
@@ -93,34 +93,5 @@ const sections: { title: string; body: string[] }[] = [
 ];
 
 export default function ScuffPrivacyPage() {
-  return (
-    <section aria-labelledby="privacy-title" className="text-ink">
-      <div className="page max-w-[44rem] py-24 sm:py-32">
-        <p className="text-[0.95rem] text-steel">Scuff: Training Log</p>
-        <h1
-          id="privacy-title"
-          className="mt-3 font-display text-[min(2.6rem,13.5vw)] font-medium leading-[1.08] tracking-[-0.015em] sm:text-[3.3rem]"
-        >
-          Privacy policy
-        </h1>
-        <p className="mt-4 text-[0.95rem] text-steel">Last updated December 27, 2026</p>
-        {sections.map((s) => (
-          <div key={s.title} className="mt-12">
-            <h2 className="font-display text-[1.45rem] font-medium leading-snug">{s.title}</h2>
-            {s.body.map((p) => (
-              <p key={p} className="mt-4 text-[1.0625rem] leading-relaxed text-steel">
-                {p}
-              </p>
-            ))}
-          </div>
-        ))}
-        <p className="mt-4 text-[1.0625rem] leading-relaxed text-steel">
-          Questions or a request about your data:{" "}
-          <a href={`mailto:${site.email}`} className="link break-all text-ink decoration-ink/40 hover:decoration-ink">
-            {site.email}
-          </a>
-        </p>
-      </div>
-    </section>
-  );
+  return <TextPage title="Privacy policy" updated="January 2, 2027" sections={sections} ask="Questions or a request about your data:" />;
 }
